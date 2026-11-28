@@ -596,8 +596,17 @@ class App:
             name = (m.get("name") or "").strip()
             if not name:
                 return {"uid": uid, "kind": "med", "status": "error", "msg": "name missing"}
-            usage = m.get("usage") or None
+            usage = m.get("usage")
             mid = m.get("id")
+            if usage is None and isinstance(mid, int):
+                # phone sent no usage: never wipe the usage already stored on the PC
+                try:
+                    old = self.b.rows("SELECT DefaultUsage FROM tblMedicine WHERE ID=?", (mid,))
+                    if old:
+                        usage = old[0]["DefaultUsage"]
+                except Exception:
+                    pass
+            usage = usage or None
             if isinstance(mid, int):
                 self.b.update_med(mid, name, usage)
             else:
