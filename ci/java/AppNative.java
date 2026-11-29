@@ -153,6 +153,7 @@ public class AppNative extends Plugin {
             String b64 = call.getString("data");
             String name = call.getString("name");
             Intent i = new Intent(Intent.ACTION_SEND);
+            Uri shareUri = null;
             if (b64 != null && b64.length() > 0) {
                 if (name == null || name.length() == 0) name = "nuskha.pdf";
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
@@ -163,6 +164,7 @@ public class AppNative extends Plugin {
                 o.write(data);
                 o.close();
                 Uri u = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                shareUri = u;
                 i.setType("application/pdf");
                 i.putExtra(Intent.EXTRA_STREAM, u);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -178,6 +180,9 @@ public class AppNative extends Plugin {
                         Intent w = new Intent(i);
                         w.setPackage(pk);
                         w.putExtra("jid", phone + "@s.whatsapp.net");
+                        try { w.setClipData(android.content.ClipData.newRawUri("pdf", shareUri)); } catch (Exception cx) { }
+                        try { getContext().grantUriPermission(pk, shareUri, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception gx) { }
+                        w.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         getActivity().startActivity(w);
                         call.resolve();
                         return;
