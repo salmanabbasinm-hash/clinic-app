@@ -1,4 +1,4 @@
-// Clinic relay v2 - Cloudflare Worker + Durable Object (SQLite). Stores only ENCRYPTED messages.
+// Clinic relay v3 (v2 + instant push to connected devices when a backup changes) - Cloudflare Worker + Durable Object (SQLite). Stores only ENCRYPTED messages.
 // Each clinic (box) gets its own Durable Object. The PC keeps one idle WebSocket (no polling); the phone waits briefly for the answer.
 const H = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Methods":"GET,POST,OPTIONS"};
 const J = (o, s=200) => new Response(JSON.stringify(o), {status:s, headers:{...H,"Content-Type":"application/json"}});
@@ -7,7 +7,7 @@ export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, {status:204, headers:H});
     const p = new URL(req.url).pathname.split("/").filter(Boolean);
-    if (p[0] === "ping") return J({ok:true, name:"Clinic Relay", v:2});
+    if (p[0] === "ping") return J({ok:true, name:"Clinic Relay", v:3});
     if (!/^[a-f0-9]{64}$/.test(p[1]||"")) return J({error:"bad box"}, 400);
     const stub = env.BOX.get(env.BOX.idFromName(p[1]));
     return stub.fetch(req);
@@ -28,7 +28,7 @@ export class Box {
     const p = new URL(req.url).pathname.split("/").filter(Boolean), dev = p[2];
     if (p[0] === "ws") {                                     // PC keeps one idle (hibernating) socket; we poke it when a phone posts
       if (req.headers.get("Upgrade") !== "websocket") return J({error:"ws only"}, 426);
-      const pr = new WebSocketPair(); this.ctx.acceptWebSocket(pr[1]);
+      const pr = new WebSocketPair(); this.ctx.acceptWebSocket(pr[1]); try { pr[1].send("hi:3"); } catch (e) {}
       return new Response(null, {status:101, webSocket:pr[0]});
     }
     if (p[0] === "bk") {                                     // encrypted full backup, stored in chunks; last 2 versions kept
@@ -46,6 +46,7 @@ export class Box {
           if (prev) for (let i = 0; i < prev.total; i++) await this.st.delete("bk:" + prev.id + ":" + i);
           if (meta) await this.st.put("bkprev", meta);
           await this.st.put("bkmeta", {id, total: tot, ts});
+          for (const s of this.ctx.getWebSockets()) { try { s.send("b:" + id); } catch (e) {} }   // tell every connected device: new data, fetch now
         }
         return J({ok:true});
       }
