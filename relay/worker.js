@@ -1,4 +1,4 @@
-// Clinic relay v3 (v2 + instant push to connected devices when a backup changes) - Cloudflare Worker + Durable Object (SQLite). Stores only ENCRYPTED messages.
+// Clinic relay v4 (v3 + instant small changes pushed straight to connected devices) / v3 (v2 + instant push to connected devices when a backup changes) - Cloudflare Worker + Durable Object (SQLite). Stores only ENCRYPTED messages.
 // Each clinic (box) gets its own Durable Object. The PC keeps one idle WebSocket (no polling); the phone waits briefly for the answer.
 const H = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Methods":"GET,POST,OPTIONS"};
 const J = (o, s=200) => new Response(JSON.stringify(o), {status:s, headers:{...H,"Content-Type":"application/json"}});
@@ -7,7 +7,7 @@ export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, {status:204, headers:H});
     const p = new URL(req.url).pathname.split("/").filter(Boolean);
-    if (p[0] === "ping") return J({ok:true, name:"Clinic Relay", v:3});
+    if (p[0] === "ping") return J({ok:true, name:"Clinic Relay", v:4});
     if (!/^[a-f0-9]{64}$/.test(p[1]||"")) return J({error:"bad box"}, 400);
     const stub = env.BOX.get(env.BOX.idFromName(p[1]));
     return stub.fetch(req);
@@ -28,7 +28,7 @@ export class Box {
     const p = new URL(req.url).pathname.split("/").filter(Boolean), dev = p[2];
     if (p[0] === "ws") {                                     // PC keeps one idle (hibernating) socket; we poke it when a phone posts
       if (req.headers.get("Upgrade") !== "websocket") return J({error:"ws only"}, 426);
-      const pr = new WebSocketPair(); this.ctx.acceptWebSocket(pr[1]); try { pr[1].send("hi:3"); } catch (e) {}
+      const pr = new WebSocketPair(); this.ctx.acceptWebSocket(pr[1]); try { pr[1].send("hi:4"); } catch (e) {}
       return new Response(null, {status:101, webSocket:pr[0]});
     }
     if (p[0] === "bk") {                                     // encrypted full backup, stored in chunks; last 2 versions kept
@@ -59,6 +59,11 @@ export class Box {
       const t = await req.text(); if (t.length > 20e6) return J({error:"big"}, 413);
       await this.delBig("out:"+dev); await this.putBig("in:"+dev, t);
       for (const s of this.ctx.getWebSockets()) { try { s.send("q"); } catch (e) {} }
+      return J({ok:true});
+    }
+    if (p[0] === "dl" && req.method === "POST") {            // v4: tiny encrypted change, handed straight to every connected device (not stored)
+      const t = await req.text(); if (t.length > 400000 || !/^[a-z0-9]{4,24}$/.test(dev||"")) return J({error:"bad"}, 400);
+      for (const s of this.ctx.getWebSockets()) { try { s.send("d:" + dev + ":" + t); } catch (e) {} }
       return J({ok:true});
     }
     if (p[0] === "poll") return J({items: await this.items()});   // PC polls (no waiting: keeps the free quota small)
