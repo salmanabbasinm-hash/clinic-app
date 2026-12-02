@@ -5,7 +5,7 @@ on:
     inputs:
       ver:
         description: 'Play version name'
-        default: '3.0.90'
+        default: '3.0.91'
 permissions:
   contents: read
 jobs:
@@ -45,6 +45,11 @@ jobs:
           for l in L:
               if l.startswith('cd .. && cp android/app/build/outputs/apk/debug'):
                   break
+              if l.startswith('cp ci/java/*.java'):
+                  out.append(l)
+                  out.append("rm -f android/app/src/main/java/com/salman/clinic/InstallHelperService.java")
+                  out.append("python3 - <<'J'\nimport re\nq='android/app/src/main/java/com/salman/clinic/AppNative.java'\nt=open(q,encoding='utf-8').read()\nt=t.replace('import android.telephony.SmsManager;\\n','')\nm=re.search(r'    @PluginMethod\\n    public void smsPerm.*?(?=    @PluginMethod\\n    public void exit)',t,re.S)\nassert m\nstub='    @PluginMethod\\n    public void smsPerm(PluginCall call) {\\n        JSObject r = new JSObject();\\n        r.put(\"ok\", false);\\n        call.resolve(r);\\n    }\\n\\n    @PluginMethod\\n    public void sendSms(PluginCall call) {\\n        call.reject(\"not available\");\\n    }\\n\\n'\nt=t[:m.start()]+stub+t[m.end():]\nassert 'SmsManager' not in t and 'SEND_SMS' not in t\nopen(q,'w',encoding='utf-8').write(t)\nJ")
+                  continue
               if any(b in l for b in bad) and l.startswith('grep -q'):
                   continue
               if l.startswith('VN=') or l.startswith('VC=') or l.startswith('sed -i "s/versionCode'):
@@ -71,6 +76,10 @@ jobs:
           cp android/app/build/outputs/bundle/release/app-release.aab ClinicApp-Play.aab
           jarsigner -verify -verbose:summary ClinicApp-Play.aab | tail -n 3 || true
           keytool -printcert -jarfile ClinicApp-Play.aab | grep SHA256 | head -1
+          echo '--- AAB permissions ---'
+          unzip -p ClinicApp-Play.aab base/manifest/AndroidManifest.xml | strings | grep -oE 'android\.permission\.[A-Z_]+' | sort -u
+          if unzip -p ClinicApp-Play.aab base/manifest/AndroidManifest.xml | strings | grep -qE 'SEND_SMS|READ_SMS|RECEIVE_SMS|RECEIVE_MMS|RECEIVE_WAP|READ_CALL_LOG|WRITE_CALL_LOG|PROCESS_OUTGOING_CALLS|REQUEST_INSTALL_PACKAGES|SYSTEM_ALERT_WINDOW|UPDATE_PACKAGES_WITHOUT_USER_ACTION|MANAGE_EXTERNAL_STORAGE'; then echo 'BAD sensitive permission in AAB'; exit 1; fi
+          if unzip -p ClinicApp-Play.aab base/manifest/AndroidManifest.xml | strings | grep -qE 'InstallHelperService|telephony'; then echo 'BAD service/feature in AAB'; exit 1; fi
           T
           bash /tmp/play_build.sh
       - uses: actions/upload-artifact@v4
