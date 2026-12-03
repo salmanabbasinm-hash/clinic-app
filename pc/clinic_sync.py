@@ -1091,13 +1091,28 @@ def self_update(url):
             raise RuntimeError("file too small")
         UPDST.update(state="done", pct=100)
         time.sleep(1.2)
+        if FROZEN and os.name == "nt":
+            exe = os.path.abspath(sys.executable)
+            ps = ("$p=Start-Process -FilePath '%s' -ArgumentList '/SILENT','/NORESTART','/CLOSEAPPLICATIONS','/SUPPRESSMSGBOXES','/NOLAUNCH' -Wait -PassThru;"
+                  "Add-Type -AssemblyName System.Windows.Forms;$f=New-Object System.Windows.Forms.Form;$f.TopMost=$true;"
+                  "[void][System.Windows.Forms.MessageBox]::Show($f,\"%s\",'HealthClinic');"
+                  "Start-Process -FilePath '%s' -ArgumentList '--noinstall'") % (
+                tmp.replace("'", "''"),
+                "انسٹالیشن مکمل ہو گئی ہے۔ OK دبائیں، ایپ نئے ورژن کے ساتھ دوبارہ کھلے گی۔\nUpdate installed. Press OK to reopen.",
+                exe.replace("'", "''"))
+            import base64
+            enc = base64.b64encode(ps.encode("utf-16-le")).decode()
+            subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", enc],
+                             creationflags=0x00000008 | 0x00000200 | 0x08000000, close_fds=True)
+            try:    # now close the open window so nothing stays on screen; the message appears after the install
+                if APPWIN["pid"]:
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(APPWIN["pid"])], capture_output=True, timeout=8)
+            except Exception:
+                pass
+            kill_old_windows()
+            os._exit(0)
         subprocess.Popen([tmp, "/SILENT", "/NORESTART", "/CLOSEAPPLICATIONS", "/SUPPRESSMSGBOXES"], creationflags=0x00000008 | 0x00000200, close_fds=True)
         time.sleep(0.5)
-        try:
-            if APPWIN["pid"] and os.name == "nt":
-                subprocess.run(["taskkill", "/F", "/T", "/PID", str(APPWIN["pid"])], capture_output=True, timeout=8)
-        except Exception:
-            pass
         kill_old_windows()
         os._exit(0)
     except Exception as e:
@@ -1729,6 +1744,26 @@ def main():
     PORT = a.port
     if FROZEN:
         a.app = True
+    if os.name == "nt":    # only ONE program instance (two launches during an update would open two windows)
+        try:
+            import ctypes
+            global _MUTEX
+            _MUTEX = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\HealthClinicSingleInstance")
+            if ctypes.windll.kernel32.GetLastError() == 183:
+                time.sleep(4)
+                try:
+                    import urllib.request
+                    j0 = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/api/ping" % a.port, timeout=2).read().decode())
+                    if j0.get("name") == "Clinic Sync":
+                        open_app_window("http://127.0.0.1:%d/?t=%s" % (a.port, cfg["token"]))
+                        return
+                except Exception:
+                    pass
+                os._exit(0)
+        except SystemExit:
+            raise
+        except Exception:
+            pass
     try:    # already running? just open its window instead of failing on the busy port
         import urllib.request
         j = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/api/ping" % a.port, timeout=2).read().decode())
