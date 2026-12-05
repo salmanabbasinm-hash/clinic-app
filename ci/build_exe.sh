@@ -19,7 +19,7 @@ mkdir -p build_app && cp dist/HealthClinic.exe build_app/HealthClinic.exe
 ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
 if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress || true; fi
 if [ -f "$ISCC" ]; then
-  "$ISCC" ci/clinic.iss && echo "installer built" || echo "installer failed"
+  "$ISCC" ci/clinic.iss && echo "installer built" || { echo "installer failed"; "$ISCC" ci/clinic.iss 2>&1 | tail -20; }
 else
   echo "Inno Setup missing"
 fi
