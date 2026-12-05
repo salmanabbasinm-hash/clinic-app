@@ -1652,6 +1652,56 @@ def open_firewall(port, cfgp, cfg):
         pass
 
 
+def _old_paths_from_parent():
+    """Update mode: the old program started us through a hidden PowerShell whose command holds the old exe path
+    ('Start-Process -FilePath <old exe> --noinstall'). Read it so the NEW exe replaces the copy the user really runs."""
+    import base64
+    out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                          "(Get-CimInstance Win32_Process -Filter 'ProcessId=%d').CommandLine" % os.getppid()],
+                         capture_output=True, text=True, timeout=25, creationflags=0x08000000, stdin=subprocess.DEVNULL).stdout or ""
+    m = re.search(r"-EncodedCommand\s+(\S+)", out)
+    if not m:
+        return []
+    ps = base64.b64decode(m.group(1)).decode("utf-16-le", "replace")
+    fp = [x.replace("''", "'") for x in re.findall(r"-FilePath '((?:[^']|'')+)'", ps)]
+    me = os.path.abspath(sys.executable).lower()
+    return [x for x in fp if x.lower().endswith(".exe") and os.path.abspath(x).lower() != me and "healthclinic_update" not in x.lower()]
+
+
+def updater_mode():
+    """Started by an old version's updater (args like /SILENT) with the new exe downloaded: replace the old exe IN PLACE and exit."""
+    if not (FROZEN and sys.platform == "win32" and "/SILENT" in [x.upper() for x in sys.argv[1:]]):
+        return False
+    try:
+        me = os.path.abspath(sys.executable)
+        tg = []
+        try:
+            tg = _old_paths_from_parent()
+        except Exception:
+            tg = []
+        dflt = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Programs", "SalmanHerbalClinic", "HealthClinic.exe")
+        if not tg:
+            return False          # could not find the old copy: fall back to the normal self-install below
+        if os.path.exists(dflt) and dflt.lower() not in [x.lower() for x in tg]:
+            tg.append(dflt)
+        for im in ("HealthClinic.exe", "ClinicSync.exe"):
+            subprocess.run(["taskkill", "/F", "/IM", im], creationflags=0x08000000, capture_output=True, stdin=subprocess.DEVNULL)
+        kill_old_windows()
+        done = 0
+        for t in tg:
+            for i in range(40):
+                try:
+                    shutil.copyfile(me, t + ".new")
+                    os.replace(t + ".new", t)
+                    done += 1
+                    break
+                except Exception:
+                    time.sleep(1.0)
+        return done > 0
+    except Exception:
+        return False
+
+
 def self_install():
     """Frozen Windows exe run from anywhere (Downloads etc.): install like normal software
     (copy to LocalAppData, Desktop + Start-menu shortcuts, Add/Remove Programs entry) then start installed copy."""
@@ -1724,6 +1774,8 @@ def self_install():
 
 
 def main():
+    if updater_mode():
+        os._exit(0)
     self_install()
     ap = argparse.ArgumentParser()
     ap.add_argument("mdb", nargs="?")
