@@ -1,13 +1,15 @@
-name: cms-apk
-permissions:
-  contents: write
+name: cms
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  cms:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
