@@ -1,0 +1,49 @@
+<!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CMS کلینک منیجمنٹ سسٹم</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0f6b5a"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{--p:#0f6b5a;--bg:#f4f7f4;--c:#fff;--t:#1b1b1b;--l:#cfd8d3}@media(prefers-color-scheme:dark){:root{--bg:#121614;--c:#1c221f;--t:#eee;--l:#33403a}}
+body{margin:0;background:var(--bg);color:var(--t);font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",system-ui,sans-serif;line-height:2}
+.w{max-width:620px;margin:0 auto;padding:0 16px 40px}h1{background:var(--p);color:#fff;margin:0 -16px 16px;padding:14px 16px;font-size:20px}
+.c{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:14px;margin:12px 0}label{display:block;font-weight:700;margin:8px 0 4px}
+textarea,input,select{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--l);border-radius:10px;background:var(--bg);color:var(--t)}textarea{min-height:110px}
+.r{display:flex;gap:8px}.r>*{flex:1}button{font:inherit;border:0;border-radius:12px;padding:12px;background:var(--p);color:#fff;font-weight:700;width:100%;margin-top:10px}button.s{background:#b3261e}button.a{background:#5f6b66}
+.bar{background:var(--p);height:38px;border-radius:8px;overflow:hidden;position:relative;direction:ltr;margin-top:8px}.bar span{position:absolute;left:0;top:5px;white-space:nowrap;direction:rtl;unicode-bidi:plaintext;color:#ffe9a8;font-weight:700;font-size:17px;animation:mv 12s linear infinite}@keyframes mv{from{transform:translateX(-100%)}to{transform:translateX(620px)}}
+.ch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ch button{width:auto;flex:1;margin:0;padding:6px 8px;background:var(--bg);color:var(--t);border:1px solid var(--l);font-weight:400;font-size:14px}.hi{border-top:1px solid var(--l);padding:6px 0;cursor:pointer;font-size:15px}.m{font-size:14px;opacity:.85}#st{font-weight:700}[hidden]{display:none!important}</style></head><body><div class="w"><h1>📢 CMS — کلینک منیجمنٹ سسٹم</h1>
+<div id="kp" class="c" hidden><label>پہلی بار: خفیہ کنجی چپکائیں</label><textarea id="kt" placeholder="CMSKEY:..." style="min-height:90px;direction:ltr"></textarea><button id="kg">محفوظ کریں</button><div class="m">کنجی صرف اس فون میں محفوظ ہو گی، کہیں اور نہیں جائے گی۔ بعد میں صرف پاس ورڈ لگے گا۔</div></div>
+<div id="lock" class="c" hidden><label id="lk">پاس ورڈ</label><input id="pw" type="password" autocomplete="off"><button id="go">کھولیں</button><div class="m" id="lm"></div></div>
+<div id="main" hidden>
+<div class="c"><label>اعلان کا متن</label><textarea id="msg" placeholder="یہاں اعلان لکھیں"></textarea>
+<label>قسم</label><select id="cat"><option value="1">🟢 خوشخبری</option><option value="0" selected>🟡 اہم اعلان</option><option value="2">🔴 اہم خبر</option><option value="3">⚪ اطلاعِ عام</option></select>
+<label>کتنی دیر چلے</label><div class="ch"><button type="button" data-m="30">30 منٹ</button><button type="button" data-m="60">1 گھنٹہ</button><button type="button" data-m="720">12 گھنٹے</button><button type="button" data-m="1440">24 گھنٹے</button><button type="button" data-m="10080">7 دن</button></div><div class="r"><input id="n" type="number" min="1" value="30" inputmode="numeric"><select id="u"><option value="60000">منٹ</option><option value="3600000">گھنٹے</option><option value="86400000">دن</option></select></div>
+<div class="m">پیش نظارہ (جیسا ایپ کی پٹی میں چلے گا):</div><div class="bar"><span id="pv"></span></div>
+<button id="run">▶ چلائیں</button><button id="stop" class="s">⏹ روکیں</button></div>
+<div class="c"><b>موجودہ حالت:</b> <span id="st">…</span><button id="rf" class="a">🔄 دوبارہ دیکھیں</button></div>
+<div class="c"><b>پچھلے اعلانات</b> <span class="m">(دبائیں تو دوبارہ لکھ جائے)</span><div id="hs"></div></div>
+<div class="c m">خفیہ کنجی کسی کو نہ بھیجیں؛ کنجی کے بغیر یہ صفحہ کوئی اعلان نہیں چلا سکتا۔ اعلان تمام صارفین کو چند منٹ میں (ایپ کھلی ہو تو تقریباً تین منٹ تک) نظر آ جاتا ہے۔</div></div></div>
+<script>
+var RELAY="https://clinic-relay.healthface6.workers.dev",BOX="130dc4f95f4769300ff1e5b1cf3ccc879f5bb2e88778cbc62ddb5936280c5af7",PRI=null,LS=window.localStorage;
+function $(i){return document.getElementById(i)}
+function sh(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode('cms|'+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
+function b64u(u){var s='';u=new Uint8Array(u);for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+var KEY=null;
+async function sign(r){if(!KEY)KEY=await crypto.subtle.importKey('jwk',PRI,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ var sg=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},KEY,new TextEncoder().encode(JSON.stringify([r.id,r.msg,r.from,r.until,r.on?1:0])));r.sig=b64u(sg);return r}
+async function post(r){var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);r.id=id;await sign(r);
+ var x=await fetch(RELAY+'/bk/'+BOX+'/put?id='+id+'&n=0&total=1&ts='+Date.now(),{method:'POST',body:JSON.stringify(r)});if(!x.ok)throw new Error('رابطہ نہیں ہوا ('+x.status+')');return r}
+function fmt(t){return new Date(t).toLocaleString('ur-PK',{hour12:true})}
+async function stat(){$('st').textContent='…';try{var m=await fetch(RELAY+'/bk/'+BOX+'/meta',{cache:'no-store'});if(m.status===404){$('st').textContent='کوئی اعلان نہیں';return}var j=await m.json(),g=await fetch(RELAY+'/bk/'+BOX+'/get/'+j.id+'/0',{cache:'no-store'}),r=JSON.parse(await g.text()),n=Date.now();
+ $('st').textContent=(r.on&&n>=r.from&&n<r.until)?('چل رہا ہے — '+fmt(r.until)+' تک: «'+r.msg+'»'):(r.on&&n<r.from?'شروع ہونے والا ہے':'بند ہے')}catch(e){$('st').textContent='معلوم نہیں ہو سکا (انٹرنیٹ دیکھیں)'}}
+var COL=['#ffe9a8','#b9f6ca','#ffb4a9','#ffffff'],PFX=['📢 اہم اعلان: ','🎉 خوشخبری: ','⚠️ اہم خبر: ','ℹ️ اطلاعِ عام: '];
+function pv(){var c=+$('cat').value;$('pv').textContent=PFX[c]+($('msg').value||'اعلان کا متن');$('pv').style.color=COL[c]}
+function hist(){var h=[];try{h=JSON.parse(LS.getItem('cms-hs')||'[]')}catch(e){}return h}
+function hdraw(){var h=hist();$('hs').innerHTML='';h.forEach(function(x){var d=document.createElement('div');d.className='hi';d.textContent=x.m;d.onclick=function(){$('msg').value=x.m;$('cat').value=x.c;LS.setItem('cms-msg',x.m);pv();window.scrollTo(0,0)};$('hs').appendChild(d)});if(!h.length)$('hs').innerHTML='<div class="m">ابھی کوئی نہیں</div>'}
+function hadd(m,c){var h=hist().filter(function(x){return x.m!==m});h.unshift({m:m,c:c});LS.setItem('cms-hs',JSON.stringify(h.slice(0,10)));hdraw()}
+document.querySelectorAll('.ch button').forEach(function(b){b.onclick=function(){var m=+b.dataset.m;if(m>=1440&&m%1440===0){$('n').value=m/1440;$('u').value='86400000'}else if(m>=60&&m%60===0){$('n').value=m/60;$('u').value='3600000'}else{$('n').value=m;$('u').value='60000'}LS.setItem('cms-n',$('n').value);LS.setItem('cms-u',$('u').value)}});$('cat').onchange=function(){LS.setItem('cms-c',this.value);pv()};
+async function init(){try{PRI=JSON.parse(atob(LS.getItem('cms-k').replace(/^CMSKEY:/,'')))}catch(e){LS.removeItem('cms-k');location.reload();return}$('main').hidden=false;$('msg').value=LS.getItem('cms-msg')||'';$('n').value=LS.getItem('cms-n')||30;$('u').value=LS.getItem('cms-u')||'60000';$('cat').value=LS.getItem('cms-c')||'0';pv();hdraw();stat()}
+$('msg').oninput=function(){LS.setItem('cms-msg',this.value);pv()};$('n').oninput=function(){LS.setItem('cms-n',this.value)};$('u').onchange=function(){LS.setItem('cms-u',this.value)};
+$('run').onclick=async function(){var m=$('msg').value.trim(),d=(+$('n').value||0)*(+$('u').value);if(!m)return alert('پہلے اعلان لکھیں');if(!(d>0))return alert('وقت درست لکھیں');
+ if(!confirm('یہ اعلان تمام صارفین کو دکھایا جائے گا۔ چلائیں؟'))return;try{var n=Date.now();var c=+$('cat').value;await post({msg:PFX[c]+m,from:n-5000,until:n+d,on:true,cat:c});hadd(m,c);alert('✓ اعلان چل پڑا');stat()}catch(e){alert('ناکام: '+e.message)}};
+$('stop').onclick=async function(){if(!confirm('اعلان بند کر دیں؟'))return;try{await post({msg:'',from:0,until:0,on:false});alert('✓ بند کر دیا');stat()}catch(e){alert('ناکام: '+e.message)}};
+$('rf').onclick=stat;
+(async function(){if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js')}catch(e){}var h=LS.getItem('cms-h');if(!LS.getItem('cms-k')){$('kp').hidden=false;$('kg').onclick=function(){var v=$('kt').value.trim().replace(/^CMSKEY:/,'');try{var j=JSON.parse(atob(v));if(!j.d)throw 1}catch(e){return alert('کنجی درست نہیں')}LS.setItem('cms-k',v);location.reload()};return}$('lock').hidden=false;if(!h){$('lk').textContent='نیا پاس ورڈ مقرر کریں (کم از کم 4 حرف)';$('go').textContent='محفوظ کریں اور کھولیں';$('lm').textContent='یہ صرف اس ڈیوائس پر محفوظ رہے گا۔'}
+ $('go').onclick=async function(){var v=$('pw').value;if(!h){if(v.length<4)return alert('کم از کم 4 حرف');LS.setItem('cms-h',await sh(v));$('lock').hidden=true;init()}else if(await sh(v)===h){$('lock').hidden=true;init()}else alert('پاس ورڈ غلط ہے')};
+ $('pw').onkeydown=function(e){if(e.key==='Enter')$('go').click()}})();
+</script></body></html>
