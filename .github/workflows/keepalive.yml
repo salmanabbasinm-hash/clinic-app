@@ -1,0 +1,11 @@
+name: keepalive
+on:
+  schedule:
+    - cron: '0 6 */2 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -X POST https://pnjzjhyhvswqvxodfupp.supabase.co/rest/v1/rpc/clinics -H "apikey: sb_publishable_yjsRYa15dqswfao0ds9Eiw_FosI_2Bu" -H "Content-Type: application/json" -d '{}'
