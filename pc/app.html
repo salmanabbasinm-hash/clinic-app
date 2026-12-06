@@ -328,6 +328,7 @@ nav.tabs .badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(
   #printArea{display:block;background:#fff;color:#000}
   #printArea ol.tl{margin:0;padding:0 18px;columns:2;direction:ltr;text-align:left}
   .rxs{page-break-after:always;width:210mm!important;height:296mm!important;zoom:1!important;box-shadow:none!important;border:0!important}
+  .rxs{padding-left:14px!important;padding-right:14px!important;padding-top:14px!important;padding-bottom:12px!important}
   .rxs:last-child{page-break-after:auto}
   @page{size:A4;margin:0}
 }
@@ -2339,7 +2340,7 @@ function ppGate(NA){return new Promise(async function(res){if(S.cfg.ppAsk===fals
   function fin(open){if(done)return;done=true;clearInterval(iv);try{$('#modal').style.zIndex='';var up=document.querySelector('.updpop');if(up)up.style.display=''}catch(e){}var no=document.getElementById('ppNo');if(no&&no.checked){S.cfg.ppAsk=false;saveCfg()}closeModal();if(open){try{NA.openProtect()}catch(e){}}res(!!open)}
   var iv=setInterval(function(){if($('#modal').hidden||!document.getElementById('ppGo')){if(!done){done=true;clearInterval(iv);try{$('#modal').style.zIndex='';var up=document.querySelector('.updpop');if(up)up.style.display=''}catch(e){}res(false)}}},500);
   document.getElementById('ppOpen').onclick=function(){fin(true)};document.getElementById('ppGo').onclick=function(){fin(false)}})}
-var APP_VER='3.0.94',VER_URL='https://salmanabbasinm-hash.github.io/clinic-app/version.json',WEB_URL='https://salmanabbasinm-hash.github.io/clinic-app/',REL_BASE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest/download/',REL_PAGE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest',UPD_URL='https://salmanabbasinm-hash.github.io/clinic-updates/version.json',UPD={last:0,ready:null,exe:''};function exeUrl(){return UPD.exe||REL_BASE+'HealthClinic.exe'}
+var APP_VER='3.0.95',VER_URL='https://salmanabbasinm-hash.github.io/clinic-app/version.json',WEB_URL='https://salmanabbasinm-hash.github.io/clinic-app/',REL_BASE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest/download/',REL_PAGE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest',UPD_URL='https://salmanabbasinm-hash.github.io/clinic-updates/version.json',UPD={last:0,ready:null,exe:''};function exeUrl(){return UPD.exe||REL_BASE+'HealthClinic.exe'}
 async function checkUpdate(manual){if(!manual&&Date.now()-UPD.last<12000)return;UPD.last=Date.now();
   try{var r=await fetch(VER_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('v');var j=await r.json();
     var NA0=nativeApp(),web0=/github\.io$/.test(location.hostname)&&!NA0;
@@ -2520,9 +2521,7 @@ async function buildPdf(){var f64=await fontB64(),css=rxsCss(),pages=Array.proto
 function pdfSaved(nm,uri,title){var N=nativeApp(),d=document.createElement('div');d.className='pdfok';
   d.innerHTML='<div class="pdfbx"><div class="t">✅ '+esc(title||'PDF محفوظ ہو گئی')+'</div><div class="m" dir="ltr">Downloads / '+esc(nm)+'</div><div class="bt">'+(uri?'<button type="button" class="btn" data-p="open">کھولیں</button>':'')+'<button type="button" class="btn alt" data-p="ok">ٹھیک ہے</button></div></div>';
   d.addEventListener('click',function(e){var p=e.target.getAttribute&&e.target.getAttribute('data-p');if(p==='open'){try{N.openPdf({uri:uri})}catch(x){}}if(p||e.target===d)d.remove()});document.body.appendChild(d)}
-async function pvPdf(){
-  toast('کھلنے والی ونڈو میں «PDF کے طور پر محفوظ کریں / Save as PDF» چنیں — صاف ٹیکسٹ PDF بنے گی',6000);setTimeout(pvPrint,400);return;
-}
+async function pvPdf(){return pvPdfImg()}
 async function pvPdfImg(){
   await busyOn('PDF بن رہی ہے…');
   try{var o=await buildPdf();busyOff();await savePdfFile(o.pdf,o.nm)}catch(e){busyOff();toast('اس ڈیوائس پر PDF نہیں بن سکی: '+(e&&e.message||e))}
@@ -2533,7 +2532,7 @@ async function savePdfFile(pdf,nm){
   if(dl){try{await dl.save({filename:nm,data:pdf});toast('PDF محفوظ ہو گئی');return}catch(e){if(e&&e.code==='declined')return}}
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));a.download=nm;document.body.appendChild(a);a.click();a.remove();toast('PDF محفوظ ہو گئی')}
 function printPagesHtml(html){var pa=document.getElementById('printArea');if(!pa)return;var old=pa.innerHTML,done=0;function back(){if(done)return;done=1;pa.innerHTML=old;window.removeEventListener('afterprint',back)}pa.innerHTML=html;window.addEventListener('afterprint',back);setTimeout(function(){pvPrint();setTimeout(back,60000)},300)}
-async function plPdf(id){var pl=S.plans.find(function(x){return x.id===id});if(!pl)return;try{await ensureFonts();toast('کھلنے والی ونڈو میں «PDF کے طور پر محفوظ کریں / Save as PDF» چنیں — صاف ٹیکسٹ PDF بنے گی',6000);printPagesHtml(planPagesArr(pl).join(''));return}catch(e){}await busyOn('PDF بن رہی ہے…');await ensureFonts();var box=document.createElement('div');
+async function plPdf(id){var pl=S.plans.find(function(x){return x.id===id});if(!pl)return;await busyOn('PDF بن رہی ہے…');await ensureFonts();var box=document.createElement('div');
   try{box.style.cssText='position:fixed;left:-99999px;top:0';box.innerHTML=planPagesArr(pl).join('');document.body.appendChild(box);
     var f64=await fontB64(),css=rxsCss(),jp=await pagesJpeg(Array.prototype.slice.call(box.querySelectorAll('.rxs')),css,f64);box.remove();busyOff();
     await savePdfFile(makePdf(jp),'ilaj-bilghiza-'+String(pl.name||'').replace(/[^\w\u0600-\u06FF]+/g,'-').slice(0,40)+'.pdf')

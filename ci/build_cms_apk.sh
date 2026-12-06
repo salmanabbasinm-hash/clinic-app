@@ -6,8 +6,11 @@ echo '{"appId":"com.salman.cms","appName":"CMS","webDir":"www","server":{"androi
 npm init -y >/dev/null
 npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 mkdir -p ~/.android
+mkdir -p ~/.android
+if [ -f ci/cms-sign.keystore ]; then cp ci/cms-sign.keystore ~/.android/debug.keystore; else
 rm -f ~/.android/debug.keystore
 keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+fi
 
 npx cap add android
 cp ~/.android/debug.keystore android/app/ci-debug.keystore
