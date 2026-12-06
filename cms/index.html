@@ -16,6 +16,7 @@ textarea,input,select{width:100%;box-sizing:border-box;font:inherit;padding:8px 
 <div class="m">پیش نظارہ (جیسا ایپ کی پٹی میں چلے گا):</div><div class="bar"><span id="pv"></span></div>
 <button id="run">▶ چلائیں</button><button id="stop" class="s">⏹ روکیں</button></div>
 <div class="c"><b>موجودہ حالت:</b> <span id="st">…</span><button id="rf" class="a">🔄 دوبارہ دیکھیں</button></div>
+<div class="c"><b>🏥 کلینکس</b> <span class="m" id="cn"></span><div id="cl"></div><button id="cr" class="a">🔄 کلینکس دیکھیں</button></div>
 <div class="c"><b>پچھلے اعلانات</b> <span class="m">(دبائیں تو دوبارہ لکھ جائے)</span><div id="hs"></div></div>
 <div class="c"><b>⚙️ سیٹنگ</b><label>موجودہ پاس ورڈ</label><input id="op" type="password" autocomplete="off"><label>نیا پاس ورڈ (کم از کم 4 حرف)</label><input id="np" type="password" autocomplete="off"><button id="cp">🔑 پاس ورڈ بدلیں</button><button id="ck" class="a">🗝 کنجی (Key) بدلیں</button></div>
 <div class="c m">خفیہ کنجی کسی کو نہ بھیجیں؛ کنجی کے بغیر یہ صفحہ کوئی اعلان نہیں چلا سکتا۔ اعلان تمام صارفین کو چند منٹ میں (ایپ کھلی ہو تو تقریباً تین منٹ تک) نظر آ جاتا ہے۔</div></div></div>
@@ -38,12 +39,18 @@ function hist(){var h=[];try{h=JSON.parse(LS.getItem('cms-hs')||'[]')}catch(e){}
 function hdraw(){var h=hist();$('hs').innerHTML='';h.forEach(function(x){var d=document.createElement('div');d.className='hi';d.textContent=x.m;d.onclick=function(){$('msg').value=x.m;$('cat').value=x.c;LS.setItem('cms-msg',x.m);pv();window.scrollTo(0,0)};$('hs').appendChild(d)});if(!h.length)$('hs').innerHTML='<div class="m">ابھی کوئی نہیں</div>'}
 function hadd(m,c){var h=hist().filter(function(x){return x.m!==m});h.unshift({m:m,c:c});LS.setItem('cms-hs',JSON.stringify(h.slice(0,10)));hdraw()}
 document.querySelectorAll('.ch button').forEach(function(b){b.onclick=function(){var m=+b.dataset.m;if(m>=1440&&m%1440===0){$('n').value=m/1440;$('u').value='86400000'}else if(m>=60&&m%60===0){$('n').value=m/60;$('u').value='3600000'}else{$('n').value=m;$('u').value='60000'}LS.setItem('cms-n',$('n').value);LS.setItem('cms-u',$('u').value)}});$('cat').onchange=function(){LS.setItem('cms-c',this.value);pv()};
-async function init(){try{PRI=JSON.parse(atob(LS.getItem('cms-k').replace(/^CMSKEY:/,'')))}catch(e){LS.removeItem('cms-k');location.reload();return}$('main').hidden=false;$('msg').value=LS.getItem('cms-msg')||'';$('n').value=LS.getItem('cms-n')||30;$('u').value=LS.getItem('cms-u')||'60000';$('cat').value=LS.getItem('cms-c')||'0';pv();hdraw();stat()}
+async function init(){try{PRI=JSON.parse(atob(LS.getItem('cms-k').replace(/^CMSKEY:/,'')))}catch(e){LS.removeItem('cms-k');location.reload();return}$('main').hidden=false;$('msg').value=LS.getItem('cms-msg')||'';$('n').value=LS.getItem('cms-n')||30;$('u').value=LS.getItem('cms-u')||'60000';$('cat').value=LS.getItem('cms-c')||'0';pv();hdraw();stat();clin()}
 $('msg').oninput=function(){LS.setItem('cms-msg',this.value);pv()};$('n').oninput=function(){LS.setItem('cms-n',this.value)};$('u').onchange=function(){LS.setItem('cms-u',this.value)};
 $('run').onclick=async function(){var m=$('msg').value.trim(),d=(+$('n').value||0)*(+$('u').value);if(!m)return alert('پہلے اعلان لکھیں');if(!(d>0))return alert('وقت درست لکھیں');
  if(!confirm('یہ اعلان تمام صارفین کو دکھایا جائے گا۔ چلائیں؟'))return;try{var n=Date.now();var c=+$('cat').value;await post({msg:PFX[c]+m,from:n-5000,until:n+d,on:true,cat:c});hadd(m,c);alert('✓ اعلان چل پڑا');stat()}catch(e){alert('ناکام: '+e.message)}};
 $('stop').onclick=async function(){if(!confirm('اعلان بند کر دیں؟'))return;try{await post({msg:'',from:0,until:0,on:false});alert('✓ بند کر دیا');stat()}catch(e){alert('ناکام: '+e.message)}};
 $('rf').onclick=stat;
+async function clin(){var e=$('cl');e.textContent='…';try{var r=await fetch('https://pnjzjhyhvswqvxodfupp.supabase.co/rest/v1/rpc/clinics',{method:'POST',headers:{apikey:'sb_publishable_yjsRYa15dqswfao0ds9Eiw_FosI_2Bu',Authorization:'Bearer sb_publishable_yjsRYa15dqswfao0ds9Eiw_FosI_2Bu','Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);var L=await r.json(),T={ph:'📱 Phone',pc:'💻 PC',wb:'🌐 Web',ip:'🍎 iPhone'},u={},rows=[];
+ L.forEach(function(x){var q=String(x.name||'').split('\u2063'),n=q[0].trim().replace(/\s+/g,' ');if(!n)return;var age=x.age_s!=null?x.age_s:(Date.now()-Date.parse(x.ut))/1000;u[n]=1;rows.push({n:n,t:T[q[1]]||'پرانا ورژن',on:age<150})});
+ rows.sort(function(a,b){return (b.on-a.on)||(a.n<b.n?-1:1)});$('cn').textContent='کل '+Object.keys(u).length+' · 🟢 آن لائن '+rows.filter(function(x){return x.on}).length;
+ e.innerHTML='';rows.forEach(function(x){var d=document.createElement('div');d.className='hi';d.textContent=(x.on?'🟢 ':'⚪ ')+x.n+(x.t?'  ['+x.t+']':'');e.appendChild(d)})}catch(x){e.textContent='فہرست نہیں ملی ('+(x&&x.message||x)+')'}}
+$('cr').onclick=clin;
+
 $('cp').onclick=async function(){var o=$('op').value,n=$('np').value;if(await sh(o)!==LS.getItem('cms-h'))return alert('موجودہ پاس ورڈ غلط ہے');if(n.length<4)return alert('نیا پاس ورڈ کم از کم 4 حرف');LS.setItem('cms-h',await sh(n));$('op').value='';$('np').value='';alert('✓ پاس ورڈ بدل گیا')};
 $('ck').onclick=async function(){if(await sh($('op').value)!==LS.getItem('cms-h'))return alert('پہلے اوپر موجودہ پاس ورڈ لکھیں');if(!confirm('کنجی ہٹا کر نئی ڈالنی ہوگی۔ جاری رکھیں؟'))return;LS.removeItem('cms-k');location.reload()};
 

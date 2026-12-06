@@ -1075,8 +1075,23 @@ def self_update(url):
     try:
         UPDST.update(state="run", pct=0, msg="")
         tmp = os.path.join(os.environ.get("TEMP") or os.path.expanduser("~"), "HealthClinic_update.exe")
-        req = urllib.request.Request(url, headers={"User-Agent": "HealthClinic"})
-        with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+        def _open(u):
+            return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "HealthClinic"}), timeout=60)
+        base = url.rsplit("/", 1)[0] + "/"
+        cands = [url]
+        for nm in ("HealthClinic-Setup.exe", "HealthClinic.exe", "ClinicSync.exe"):
+            if base + nm not in cands:
+                cands.append(base + nm)
+        _r, last = None, None
+        for cu in cands:       # first installer that really exists wins, so a missing file can never stop the update
+            try:
+                _r = _open(cu)
+                break
+            except Exception as e:
+                last = e
+        if _r is None:
+            raise last or RuntimeError("no installer")
+        with _r as r, open(tmp, "wb") as f:
             tot = int(r.headers.get("Content-Length") or 0)
             got = 0
             while True:

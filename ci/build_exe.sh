@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+bash ci/guard.sh
 python3 - <<'PY'
 h=open('index.html',encoding='utf-8').read()
 for f in ['manifest.webmanifest','icon.svg','icon-192.png','apple-touch-icon.png']:
