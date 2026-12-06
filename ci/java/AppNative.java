@@ -92,6 +92,47 @@ public class AppNative extends Plugin {
     }
 
     @PluginMethod
+    public void printPdf(final PluginCall call) {
+        getActivity().runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    WebView wv = getBridge().getWebView();
+                    PrintDocumentAdapter ad = wv.createPrintDocumentAdapter("Nuskha");
+                    final File out = new File(getContext().getCacheDir(), "vec-" + System.currentTimeMillis() + ".pdf");
+                    android.print.PdfExport.export(ad, out, new android.print.PdfExport.Done() {
+                        @Override
+                        public void ok(File f) {
+                            try {
+                                java.io.FileInputStream in = new java.io.FileInputStream(f);
+                                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                                byte[] buf = new byte[65536];
+                                int n;
+                                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                                in.close();
+                                f.delete();
+                                JSObject r = new JSObject();
+                                r.put("data", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+                                r.put("size", bo.size());
+                                call.resolve(r);
+                            } catch (Exception e) {
+                                call.reject("printPdf read: " + e);
+                            }
+                        }
+
+                        @Override
+                        public void fail(String msg) {
+                            call.reject("printPdf: " + msg);
+                        }
+                    });
+                } catch (Throwable e) {
+                    call.reject("printPdf: " + e);
+                }
+            }
+        });
+    }
+
+    @PluginMethod
     public void savePdf(PluginCall call) {
         try {
             String b64 = call.getString("data");

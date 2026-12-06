@@ -932,6 +932,10 @@ def make_handler(app):
                     return self.send(401, {"error": "bad token"})
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+                if p == "/api/pdf":
+                    if self.client_address[0] not in ("127.0.0.1", "::1"):
+                        return self.send(403, {"error": "local only"})
+                    return self.send(200, {"b64": make_pdf_vector(body.get("html") or "")})
                 with LOCK:
                     if p == "/api/sync":
                         r = app.sync(body)
@@ -982,6 +986,46 @@ def _wa_autosend():
         key(0x0D); key(0x0D, True)
     except Exception:
         pass
+
+
+def make_pdf_vector(html):
+    """Real vector/text PDF (same engine as Word-quality printing) via headless Edge/Chrome; returns base64 or ''."""
+    import tempfile, shutil, base64
+    cands = []
+    for env in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData"):
+        base = os.environ.get(env)
+        if base:
+            cands += [os.path.join(base, "Microsoft", "Edge", "Application", "msedge.exe"),
+                      os.path.join(base, "Google", "Chrome", "Application", "chrome.exe")]
+    for nm in ("msedge", "chrome", "google-chrome", "chromium", "chromium-browser"):
+        w = shutil.which(nm)
+        if w:
+            cands.append(w)
+    d = tempfile.mkdtemp(prefix="hcpdf")
+    try:
+        hp = os.path.join(d, "p.html")
+        op = os.path.join(d, "o.pdf")
+        with open(hp, "w", encoding="utf-8") as f:
+            f.write(html)
+        url = "file:///" + hp.replace("\\", "/").lstrip("/")
+        for exe in cands:
+            if not os.path.exists(exe):
+                continue
+            for hl in ("--headless=new", "--headless"):
+                try:
+                    if os.path.exists(op):
+                        os.remove(op)
+                    subprocess.run([exe, hl, "--disable-gpu", "--no-first-run", "--no-pdf-header-footer", "--print-to-pdf-no-header",
+                                    "--virtual-time-budget=8000", *(["--no-sandbox"] if os.name != "nt" else []), "--user-data-dir=" + os.path.join(d, "prof"), "--print-to-pdf=" + op, url],
+                                   timeout=90, capture_output=True, creationflags=(0x08000000 if os.name == "nt" else 0))
+                except Exception:
+                    pass
+                if os.path.exists(op) and os.path.getsize(op) > 1500:
+                    with open(op, "rb") as f:
+                        return base64.b64encode(f.read()).decode("ascii")
+        return ""
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def clip_file(body):
