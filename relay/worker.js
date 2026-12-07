@@ -8,6 +8,10 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, {status:204, headers:H});
     const p = new URL(req.url).pathname.split("/").filter(Boolean);
     if (p[0] === "ping") return J({ok:true, name:"Clinic Relay", v:4});
+    if (p[0] === "clinics") {                                   // CMS: read the clinics list through the relay (works even where supabase is blocked)
+      try { const SK = "sb_publishable_yjsRYa15dqswfao0ds9Eiw_FosI_2Bu", r = await fetch("https://pnjzjhyhvswqvxodfupp.supabase.co/rest/v1/rpc/clinics", {method:"POST", headers:{apikey:SK, Authorization:"Bearer "+SK, "Content-Type":"application/json"}, body:"{}"});
+        return new Response(await r.text(), {status:r.status, headers:{...H, "Content-Type":"application/json"}}); } catch (e) { return J({error:String(e)}, 502); }
+    }
     if (!/^[a-f0-9]{64}$/.test(p[1]||"")) return J({error:"bad box"}, 400);
     const stub = env.BOX.get(env.BOX.idFromName(p[1]));
     return stub.fetch(req);
@@ -49,6 +53,14 @@ export class Box {
           for (const s of this.ctx.getWebSockets()) { try { s.send("b:" + id); } catch (e) {} }   // tell every connected device: new data, fetch now
         }
         return J({ok:true});
+      }
+      if (p[2] === "rec") {                                   // encrypted password-recovery blob (only the recovery code can open it)
+        if (req.method === "POST") { if (!(await this.st.get("bkmeta"))) return J({error:"no account"}, 404); const t = await req.text(); if (t.length > 4000) return J({error:"big"}, 413); await this.st.put("rec", t); return J({ok:true}); }
+        const t = await this.st.get("rec"); return t ? new Response(t, {headers:{...H, "Content-Type":"text/plain"}}) : J({error:"none"}, 404);
+      }
+      if (p[2] === "del" && req.method === "POST") {          // delete this clinic account completely
+        for (const s of this.ctx.getWebSockets()) { try { s.close(1000, "deleted"); } catch (e) {} }
+        await this.st.deleteAll(); return J({ok:true});
       }
       if (p[2] === "meta") { const m = await this.st.get("bkmeta"); return m ? J(m) : J({none:true}, 404); }
       if (p[2] === "get") { const v = await this.st.get("bk:" + p[3] + ":" + p[4]); return v == null ? J({none:true}, 404) : new Response(v, {headers:{...H,"Content-Type":"text/plain"}}); }
