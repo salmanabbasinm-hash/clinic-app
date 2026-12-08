@@ -1,10 +1,8 @@
 name: cms
 on:
   workflow_dispatch:
-permissions:
-  contents: write
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,8 +17,11 @@ jobs:
           java-version: 17
       - name: Build CMS APK
         run: bash ci/build_cms_apk.sh
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: cms
-          name: CMS app
-          files: CMS.apk
+      - name: Publish CMS.apk
+        env:
+          GH_TOKEN: ${{ secrets.UPDATE_TOKEN }}
+        run: |
+          gh release view latest -R salmanabbasinm-hash/clinic-updates >/dev/null 2>&1 || gh release create latest -R salmanabbasinm-hash/clinic-updates -t "Latest" -n "Clinic app"
+          gh release delete-asset latest CMS.apk -R salmanabbasinm-hash/clinic-updates -y || true
+          gh release upload latest CMS.apk -R salmanabbasinm-hash/clinic-updates --clobber
+          gh release view latest -R salmanabbasinm-hash/clinic-updates --json assets -q '.assets[] | select(.name=="CMS.apk") | .size'
