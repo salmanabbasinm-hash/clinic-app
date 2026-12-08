@@ -854,6 +854,13 @@ def make_handler(app):
             try:
                 if p == "/api/ping":
                     return self.send(200, {"ok": True, "name": "Clinic Sync", "auth": self.authed()})
+                if p == "/api/draft":
+                    if self.client_address[0] not in ("127.0.0.1", "::1") or not self.authed():
+                        return self.send(403, {"error": "local only"})
+                    try:
+                        return self.send(200, json.load(open(os.path.join(HERE, "draft.json"), encoding="utf-8")))
+                    except Exception:
+                        return self.send(200, {})
                 if p == "/api/pairinfo":
                     if self.client_address[0] not in ("127.0.0.1", "::1"):
                         return self.send(403, {"error": "local only"})
@@ -932,6 +939,28 @@ def make_handler(app):
                     return self.send(401, {"error": "bad token"})
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+                if p == "/api/draft":
+                    if self.client_address[0] not in ("127.0.0.1", "::1"):
+                        return self.send(403, {"error": "local only"})
+                    tmp = os.path.join(HERE, "draft.json.tmp")
+                    with open(tmp, "w", encoding="utf-8") as f:
+                        json.dump(body, f, ensure_ascii=False)
+                        f.flush()
+                        os.fsync(f.fileno())
+                    os.replace(tmp, os.path.join(HERE, "draft.json"))
+                    return self.send(200, {"ok": True})
+                if p == "/api/hang":
+                    if self.client_address[0] not in ("127.0.0.1", "::1"):
+                        return self.send(403, {"error": "local only"})
+                    lp = os.path.join(HERE, "hang.log")
+                    try:
+                        if os.path.exists(lp) and os.path.getsize(lp) > 200000:
+                            os.replace(lp, lp + ".old")
+                    except Exception:
+                        pass
+                    with open(lp, "a", encoding="utf-8") as f:
+                        f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + json.dumps(body, ensure_ascii=False) + "\n")
+                    return self.send(200, {"ok": True})
                 if p == "/api/pdf":
                     if self.client_address[0] not in ("127.0.0.1", "::1"):
                         return self.send(403, {"error": "local only"})
