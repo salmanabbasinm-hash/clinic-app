@@ -1114,7 +1114,7 @@ def kill_old_windows():
 
 
 def self_update(url):
-    """Download the new installer ourselves (no browser warning), run it and quit; it replaces the installed copy."""
+    """Download the new installer ourselves (no browser warning), run it and quit; the installer replaces the installed copy and starts it again."""
     import urllib.request
     try:
         UPDST.update(state="run", pct=0, msg="")
@@ -1150,28 +1150,13 @@ def self_update(url):
             raise RuntimeError("file too small")
         UPDST.update(state="done", pct=100)
         time.sleep(1.2)
-        if FROZEN and os.name == "nt":
-            exe = os.path.abspath(sys.executable)
-            ps = ("$p=Start-Process -FilePath '%s' -ArgumentList '/SILENT','/NORESTART','/CLOSEAPPLICATIONS','/SUPPRESSMSGBOXES','/NOLAUNCH' -Wait -PassThru;"
-                  "Add-Type -AssemblyName System.Windows.Forms;$f=New-Object System.Windows.Forms.Form;$f.TopMost=$true;"
-                  "[void][System.Windows.Forms.MessageBox]::Show($f,\"%s\",'HealthClinic');"
-                  "Start-Process -FilePath '%s' -ArgumentList '--noinstall'") % (
-                tmp.replace("'", "''"),
-                "انسٹالیشن مکمل ہو گئی ہے۔ OK دبائیں، ایپ نئے ورژن کے ساتھ دوبارہ کھلے گی۔\nUpdate installed. Press OK to reopen.",
-                exe.replace("'", "''"))
-            import base64
-            enc = base64.b64encode(ps.encode("utf-16-le")).decode()
-            subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", enc],
-                             creationflags=0x00000008 | 0x00000200 | 0x08000000, close_fds=True)
-            try:    # now close the open window so nothing stays on screen; the message appears after the install
-                if APPWIN["pid"]:
-                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(APPWIN["pid"])], capture_output=True, timeout=8)
-            except Exception:
-                pass
-            kill_old_windows()
-            os._exit(0)
         subprocess.Popen([tmp, "/SILENT", "/NORESTART", "/CLOSEAPPLICATIONS", "/SUPPRESSMSGBOXES"], creationflags=0x00000008 | 0x00000200, close_fds=True)
         time.sleep(0.5)
+        try:
+            if APPWIN["pid"] and os.name == "nt":
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(APPWIN["pid"])], capture_output=True, timeout=8)
+        except Exception:
+            pass
         kill_old_windows()
         os._exit(0)
     except Exception as e:

@@ -23,7 +23,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesInstallIn64BitMode=x64compatible
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: checkedonce
@@ -37,20 +37,12 @@ Name: "{autodesktop}\HealthClinic"; Filename: "{app}\HealthClinic.exe"; Tasks: d
 
 [Run]
 Filename: "{app}\HealthClinic.exe"; Description: "Start HealthClinic now"; Parameters: "--noinstall"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\HealthClinic.exe"; Parameters: "--noinstall"; Flags: nowait; Check: AutoLaunch
+Filename: "{app}\HealthClinic.exe"; Parameters: "--noinstall"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM HealthClinic.exe"; Flags: runhidden
 
 [Code]
-function AutoLaunch: Boolean;
-var i: Integer;
-begin
-  Result := WizardSilent;
-  for i := 1 to ParamCount do
-    if CompareText(ParamStr(i), '/NOLAUNCH') = 0 then Result := False;
-end;
-
 procedure CurStepChanged(CurStep: TSetupStep);
 var R: Integer;
 begin

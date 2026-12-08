@@ -35,6 +35,10 @@ for n,sz in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)
 PY
 VC=$(( $(date +%s) / 60 ))
 sed -i "s/versionCode [0-9]*/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"1.0\"/" android/app/build.gradle
+mkdir -p android/app/src/main/java/com/salman/cms
+cp ci/cms-java/*.java android/app/src/main/java/com/salman/cms/
+grep -q REQUEST_INSTALL_PACKAGES android/app/src/main/AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' android/app/src/main/AndroidManifest.xml
+sed -i "s/var CMS_BUILD=0/var CMS_BUILD=$(date +%s)/" www/index.html
 npx cap sync android
 cd android && chmod +x gradlew
 if ! ./gradlew assembleDebug --console=plain > ../gradle.log 2>&1; then

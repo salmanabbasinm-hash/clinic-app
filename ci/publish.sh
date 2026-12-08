@@ -34,8 +34,7 @@ B=https://github.com/$UPD_REPO/releases/latest/download
 NOTES=$(python3 -c "import json;print(json.dumps(json.load(open('../version.json')).get('notes','')))" 2>/dev/null || echo '""')
 PLAT=exev; case "$NAME" in *.apk) PLAT=apkv;; esac
 PCLINK=$B/$EXE; [ "$SETUP_OK" = "1" ] && PCLINK=$B/HealthClinic-Setup.exe
-EXEJ=$EXE; [ "$SETUP_OK" = "1" ] && EXEJ=HealthClinic-Setup.exe
-export PLAT B EXE EXEJ VER DLADD
+export PLAT B EXE VER DLADD
 python3 - <<'PY'
 import json,os
 try: d=json.load(open('version.json'))
@@ -43,7 +42,7 @@ except Exception: d={}
 n=json.load(open('../version.json')).get('notes','')
 d['v']=os.environ['VER']; d['notes']=n
 d[os.environ['PLAT']]=os.environ['VER']
-d['apk']=os.environ['B']+'/ClinicApp.apk'; d['exe']=os.environ['B']+'/'+os.environ['EXEJ']
+d['apk']=os.environ['B']+'/ClinicApp.apk'; d['exe']=os.environ['B']+'/'+os.environ['EXE']
 d['dl']=int(d.get('dl',0))+int(os.environ.get('DLADD','0') or 0)
 d['web']='https://salmanabbasinm-hash.github.io/clinic-app/'
 json.dump(d,open('version.json','w'),ensure_ascii=False)
