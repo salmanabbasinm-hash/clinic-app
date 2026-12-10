@@ -58,7 +58,7 @@ jobs:
               l=l.replace('assembleDebug','bundleRelease')
               if l.startswith('cp index.html'):
                   out.append(l)
-                  out.append("python3 - <<'Q'\ns=open('www/index.html',encoding='utf-8').read()\nimport os\nv=os.environ['PVER']\nimport re\ns=re.sub(r\"APP_VER='[0-9.]+'\",\"APP_VER='\"+v+\"'\",s,count=1)\nassert v in s\nassert 'async function checkUpdate(manual){' in s\ns=s.replace('async function checkUpdate(manual){','async function checkUpdate(manual){return;',1)\nopen('www/index.html','w',encoding='utf-8').write(s)\nQ")
+                  out.append("python3 - <<'Q'\ns=open('www/index.html',encoding='utf-8').read()\nimport os\nv=os.environ['PVER']\nimport re\ns=re.sub(r\"(APP_VER=.)[0-9.]+\",lambda m:m.group(1)+v,s,count=1)\nassert v in s\nassert 'async function checkUpdate(manual){' in s\ns=s.replace('async function checkUpdate(manual){','async function checkUpdate(manual){return;',1)\nopen('www/index.html','w',encoding='utf-8').write(s)\nQ")
                   continue
               out.append(l)
           s='\n'.join(out)+'\n'
