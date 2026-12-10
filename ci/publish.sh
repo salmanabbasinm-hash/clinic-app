@@ -54,6 +54,21 @@ cat > index.html <<H
 <a style="display:block;padding:18px;margin:14px 0;background:#2e7d32;color:#fff;border-radius:14px;text-decoration:none;font-size:20px" href="$B/ClinicApp.apk">📱 Android ایپ (APK)</a>
 <a style="display:block;padding:18px;margin:14px 0;background:#1565c0;color:#fff;border-radius:14px;text-decoration:none;font-size:20px" href="$PCLINK">💻 Windows ایپ (انسٹالر)</a>
 <a style="display:block;padding:18px;margin:14px 0;background:#6a1b9a;color:#fff;border-radius:14px;text-decoration:none;font-size:20px" href="https://salmanabbasinm-hash.github.io/clinic-app/">🍎 iPhone / ویب ایپ</a>
+<style>details{background:#fff;border:1px solid #cfd8cf;border-radius:12px;margin:10px 0;padding:10px 14px;text-align:right}summary{font-size:18px;font-weight:700;color:#1b5e20;cursor:pointer}ol{padding-right:20px;line-height:2}li b{color:#b3261e}</style>
+<h3 style="color:#1b5e20;margin-top:26px">🛠 انسٹال میں مدد</h3>
+<details><summary>💻 Windows: "Windows protected your PC" آئے تو</summary>
+<p>یہ ہماری ایپ کے لیے عام پیغام ہے، ایپ محفوظ ہے۔ ونڈوز ہر اس نئی ایپ پر یہ دکھاتا ہے جس کے پاس مہنگا سرکاری سرٹیفکیٹ نہ ہو۔</p>
+<ol><li>پیغام میں <b>More info</b> (مزید معلومات) پر کلک کریں۔ <i>(Don't run پر کلک نہ کریں)</i></li>
+<li>اب نیچے ایک نیا بٹن <b>Run anyway</b> آ جائے گا، اس پر کلک کریں۔</li>
+<li>پھر انسٹالر کھلے گا؛ Next / Install دباتے جائیں۔</li></ol>
+<p>ڈاؤنلوڈ کے وقت کروم/ایج "Keep" پوچھے تو <b>Keep</b> دبائیں۔</p></details>
+<details><summary>📱 Android: "App not installed" یا Play Protect آئے تو</summary>
+<ol><li>اگر پہلے سے کلینک ایپ لگی ہے تو پہلے ایپ میں بیک اپ لیں، پھر پرانی ایپ <b>ان انسٹال</b> کر کے نئی انسٹال کریں (دستخط مختلف ہوں تو اوپر سے انسٹال نہیں ہوتی)۔</li>
+<li>Play Protect کا پیغام آئے تو <b>More details</b> ← <b>Install anyway</b> دبائیں۔</li>
+<li>پھر بھی نہ ہو تو Play Store ← اپنی تصویر ← Play Protect ← ⚙ ← <b>Scan apps with Play Protect</b> عارضی بند کریں، انسٹال کریں، پھر دوبارہ آن کر دیں۔</li>
+<li>پوچھے تو ترتیبات ← <b>Install unknown apps</b> میں اس براؤزر/فائل مینیجر کو اجازت دیں جس سے ایپ کھول رہے ہیں۔</li>
+<li>فون میں کم از کم 300 MB جگہ خالی رکھیں؛ فائل ادھوری ڈاؤنلوڈ ہوئی ہو تو دوبارہ ڈاؤنلوڈ کریں۔</li></ol></details>
+<details><summary>🍎 iPhone</summary><ol><li>لنک Safari میں کھولیں۔</li><li>شیئر کا بٹن ← <b>Add to Home Screen</b>۔</li></ol></details>
 <small dir=ltr>v $VER</small>
 H
 git config user.name bot; git config user.email bot@users.noreply.github.com
