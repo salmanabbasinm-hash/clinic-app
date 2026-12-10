@@ -1,4 +1,3 @@
-
 name: playstore
 # صرف ہاتھ سے چلتا ہے (Run workflow)۔ پرانے exe/apk طریقے کو چھوتا نہیں اور کچھ publish نہیں کرتا۔
 on:
