@@ -34,7 +34,8 @@ for n,sz in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)
     for f in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'): r.save(d+'/'+f)
 PY
 VC=$(( $(date +%s) / 60 ))
-sed -i "s/versionCode [0-9]*/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"1.0\"/" android/app/build.gradle
+CVN="1.${GITHUB_RUN_NUMBER:-$(date +%m%d)}"
+sed -i "s/versionCode [0-9]*/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"$CVN\"/" android/app/build.gradle
 mkdir -p android/app/src/main/java/com/salman/cms
 cp ci/cms-java/*.java android/app/src/main/java/com/salman/cms/
 grep -q REQUEST_INSTALL_PACKAGES android/app/src/main/AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' android/app/src/main/AndroidManifest.xml
