@@ -5,7 +5,7 @@ on:
     inputs:
       ver:
         description: 'Play version name'
-        default: '3.0.150'
+        default: '3.0.152'
 permissions:
   contents: read
 jobs:
