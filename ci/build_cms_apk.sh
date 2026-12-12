@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 rm -rf www && mkdir -p www
-cp cms/index.html cms/manifest.webmanifest cms/icon-192.png cms/icon-512.png www/
+cp cms/seed.json cms/index.html cms/manifest.webmanifest cms/icon-192.png cms/icon-512.png www/
 echo '{"appId":"com.salman.cms","appName":"CMS","webDir":"www","server":{"androidScheme":"http","cleartext":true}}' > capacitor.config.json
 npm init -y >/dev/null
 npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
