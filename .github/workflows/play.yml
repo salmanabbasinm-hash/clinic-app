@@ -1,15 +1,20 @@
 name: playstore
-# صرف ہاتھ سے چلتا ہے (Run workflow)۔ پرانے exe/apk طریقے کو چھوتا نہیں اور کچھ publish نہیں کرتا۔
+# clinic مکمل ہونے کے بعد خود چلتا ہے، یا ہاتھ سے (Run workflow)۔ کچھ publish نہیں کرتا۔
 on:
+  workflow_run:
+    workflows: ["clinic"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       ver:
         description: 'Play version name'
-        default: '3.0.152'
+        default: '3.0.151'
 permissions:
   contents: read
 jobs:
   aab:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +33,7 @@ jobs:
       - name: Build Play AAB
         shell: bash
         env:
-          PVER: ${{ inputs.ver }}
+          PVER: ${{ inputs.ver || '3.0.151' }}
         run: |
           set -e
           VN="$PVER"
