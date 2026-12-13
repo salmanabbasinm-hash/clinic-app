@@ -15,9 +15,47 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import android.util.Base64;
 
 @CapacitorPlugin(name = "CmsNative")
 public class CmsNative extends Plugin {
+
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        try {
+            String b64 = call.getString("data");
+            String name = call.getString("name");
+            if (name == null || name.length() == 0) name = "file.zip";
+            String mime = call.getString("mime");
+            if (mime == null || mime.length() == 0) mime = "application/zip";
+            byte[] data = Base64.decode(b64, Base64.DEFAULT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri u = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                OutputStream o = getContext().getContentResolver().openOutputStream(u);
+                o.write(data);
+                o.close();
+            } else {
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                dir.mkdirs();
+                FileOutputStream o = new FileOutputStream(new File(dir, name));
+                o.write(data);
+                o.close();
+            }
+            JSObject r = new JSObject();
+            r.put("ok", true);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("saveFile: " + e);
+        }
+    }
 
     @PluginMethod
     public void canInstall(PluginCall call) {

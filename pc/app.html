@@ -1659,7 +1659,7 @@ async function pgSync(manual){
   /* صرف اپلوڈ: صارف کی ہاتھ سے شامل/درست کی ہوئی دوائیں مالک کے CMS کے ان باکس میں جمع ہوتی ہیں۔ کچھ ڈاؤنلوڈ یا مرج نہیں ہوتا۔ */
   if(PG.busy||navigator.onLine===false||!S.meds)return;
   var isSd=function(x){return /^g?(sd|sa|ds|hs)\d/.test(x||'')};
-  var cand=S.meds.filter(function(m){if(m.mode||!m.name)return false;var sd=isSd(m.id+'');if(sd){if(!(m.ssig&&m.ssig!==pgSig(m)))return false}else{if(!(m.ing&&m.ing.length))return false;if(!m.gid)m.gid=pgNew()}return m.usig!==pgSig(m)});
+  var cand=S.meds.filter(function(m){if(m.mode||!m.name)return false;var sd=isSd(m.id+'');if(sd){if(!(m.ssig&&m.ssig!==pgSig(m)))return false}else{if(!(m.ing&&m.ing.length))return false;if(medIsDup3(m))return false;if(!m.gid)m.gid=pgNew()}return m.usig!==pgSig(m)});
   if(!cand.length)return;PG.busy=1;
   try{var K=await chKeys('PHARMA-INBOX-V1','shc-pharma-inbox-2026'),base=chBase(),ck=(await prMk()).slice(0,14),cn=stNm(),dn=String((S.cfg.clinic&&S.cfg.clinic.docUr)||CLD.docUr||'').trim();
     for(var att=0;att<4;att++){
@@ -1746,7 +1746,7 @@ function viewPharm(ci,mi,so){if(MK()!=='u')return viewPharmX(ci);var PV=phUniq(S
     return '<div class="wrap">'+(fl.map(pcardHtml).join('')||'<div class="empty">اس کیٹیگری میں ابھی کوئی نسخہ محفوظ نہیں</div>')+'</div>'}
   var ZL=zl(c),sf=pcSfx(c);
   if(mi==null||mi===''){setHead(c,sys,true);
-    return '<div class="wrap">'+ZL.map(function(z,i){return '<a class="card tap rowlink" data-go="'+pre+ci+'/'+i+'"><div><b class="ur">'+esc(z)+(PCOMP.indexOf(c)>=0?'':(sf?' '+esc(sf):''))+'</b><div class="meta">'+cnt(c,z)+' نسخے</div></div>'+arr+'</a>'}).join('')+'</div>'}
+    return '<div class="wrap">'+ZL.map(function(z,i){if(/\(W\)/.test(c)&&!cnt(c,z))return '';return '<a class="card tap rowlink" data-go="'+pre+ci+'/'+i+'"><div><b class="ur">'+esc(z)+(PCOMP.indexOf(c)>=0?'':(sf?' '+esc(sf):''))+'</b><div class="meta">'+cnt(c,z)+' نسخے</div></div>'+arr+'</a>'}).join('')+'</div>'}
   var z=ZL[+mi];if(!z)return '<div class="wrap"><div class="empty">مزاج نہیں ملا</div></div>';
   var ttl=z+(PCOMP.indexOf(c)>=0?'':(sf?' '+sf:'')),l=phSort(PV.filter(function(m){return !m.mode&&m.cat===c&&m.cmz===z&&ok(m)}));setHead(ttl,'',true);
   return '<div class="wrap"><h2 style="text-align:center">'+esc(ttl)+' کا نسخہ</h2>'+(l.map(pcardHtml).join('')||'<div class="empty">اس مزاج میں ابھی کوئی نسخہ محفوظ نہیں</div>')+'</div>'}
@@ -2427,7 +2427,7 @@ function ppGate(NA){return new Promise(async function(res){if(S.cfg.ppAsk===fals
   function fin(open){if(done)return;done=true;clearInterval(iv);try{$('#modal').style.zIndex='';var up=document.querySelector('.updpop');if(up)up.style.display=''}catch(e){}var no=document.getElementById('ppNo');if(no&&no.checked){S.cfg.ppAsk=false;saveCfg()}closeModal();if(open){try{NA.openProtect()}catch(e){}}res(!!open)}
   var iv=setInterval(function(){if($('#modal').hidden||!document.getElementById('ppGo')){if(!done){done=true;clearInterval(iv);try{$('#modal').style.zIndex='';var up=document.querySelector('.updpop');if(up)up.style.display=''}catch(e){}res(false)}}},500);
   document.getElementById('ppOpen').onclick=function(){fin(true)};document.getElementById('ppGo').onclick=function(){fin(false)}})}
-var APP_VER="3.0.119",VER_URL='https://salmanabbasinm-hash.github.io/clinic-app/version.json',WEB_URL='https://salmanabbasinm-hash.github.io/clinic-app/',REL_BASE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest/download/',REL_PAGE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest',UPD_URL='https://salmanabbasinm-hash.github.io/clinic-updates/version.json',UPD={last:0,ready:null,exe:''};function exeUrl(){return UPD.exe||REL_BASE+'HealthClinic.exe'}
+var APP_VER="3.0.120",VER_URL='https://salmanabbasinm-hash.github.io/clinic-app/version.json',WEB_URL='https://salmanabbasinm-hash.github.io/clinic-app/',REL_BASE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest/download/',REL_PAGE='https://github.com/salmanabbasinm-hash/clinic-updates/releases/latest',UPD_URL='https://salmanabbasinm-hash.github.io/clinic-updates/version.json',UPD={last:0,ready:null,exe:''};function exeUrl(){return UPD.exe||REL_BASE+'HealthClinic.exe'}
 async function checkUpdate(manual){if(!manual&&Date.now()-UPD.last<12000)return;UPD.last=Date.now();
   try{var r=await fetch(VER_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('v');var j=await r.json();
     var NA0=nativeApp(),web0=/github\.io$/.test(location.hostname)&&!NA0;
