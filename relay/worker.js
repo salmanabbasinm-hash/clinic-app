@@ -28,6 +28,7 @@ export class Box {
   async delBig(k) { const n = await this.st.get(k); if (n) { for (let i = 0; i < n; i++) await this.st.delete(k + "#" + i); await this.st.delete(k); } }
   webSocketMessage() {}
   webSocketClose(ws) { try { ws.close(); } catch (e) {} }
+  async alarm() { try { for (const s of this.ctx.getWebSockets()) { try { s.close(1000, "expired"); } catch (e) {} } } catch (e) {} await this.st.deleteAll(); }
   async fetch(req) {
     const p = new URL(req.url).pathname.split("/").filter(Boolean), dev = p[2];
     if (p[0] === "ws") {                                     // PC keeps one idle (hibernating) socket; we poke it when a phone posts
@@ -50,6 +51,7 @@ export class Box {
           if (prev) for (let i = 0; i < prev.total; i++) await this.st.delete("bk:" + prev.id + ":" + i);
           if (meta) await this.st.put("bkprev", meta);
           await this.st.put("bkmeta", {id, total: tot, ts});
+          const ttl = +u.get("ttl"); if (ttl > 0) await this.st.setAlarm(Date.now() + Math.min(ttl, 172800) * 1000);   // status boxes: wipe everything automatically when the time is up
           for (const s of this.ctx.getWebSockets()) { try { s.send("b:" + id); } catch (e) {} }   // tell every connected device: new data, fetch now
         }
         return J({ok:true});
