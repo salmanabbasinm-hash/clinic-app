@@ -675,6 +675,11 @@ class App:
                 print("  + new patient #%s" % pid)
                 return {"uid": uid, "kind": "patient", "pid": pid, "status": "ok"}
             cur = self.b.get_patient(pid)
+            if cur is None and ch.get("readd"):
+                pid = self.b.insert_patient(ch)  # صارف نے «PC میں واپس شامل کریں» دبایا
+                self.s.set_map(uid, "patient", pid)
+                print("  + patient re-added #%s" % pid)
+                return {"uid": uid, "kind": "patient", "pid": pid, "status": "ok"}
             if cur is None:
                 return {"uid": uid, "kind": "patient", "pid": pid, "status": "ok", "skipped": True}  # PC سے حذف شدہ: اب غلطی نہیں گنی جاتی
             if rhash(cur, PAT_KEYS) != ch.get("base"):
@@ -695,7 +700,7 @@ class App:
                 pid = m[0] if m else None
             if not pid:
                 return {"uid": uid, "kind": "visit", "status": "error", "msg": "patient unknown"}
-            vid = ch.get("vid") or (self.s.get_map(uid) or [None, None])[1]
+            vid = None if ch.get("readd") else (ch.get("vid") or (self.s.get_map(uid) or [None, None])[1])
             if not vid:
                 try:
                     for ex in self.b.list_visits():

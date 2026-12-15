@@ -46,10 +46,25 @@ grep -q android.permission.SEND_SMS android/app/src/main/AndroidManifest.xml || 
 VN=$(python3 -c "import json;print(json.load(open('version.json'))['v'])")
 VC=$(python3 -c "import json;p=json.load(open('version.json'))['v'].split('.');print(int(p[0])*1000000+int(p[1])*10000+int(p[2]))")
 sed -i "s/versionCode [0-9]*/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"$VN\"/" android/app/build.gradle
+# --- optional native video encoder (Media3); removed automatically if the build fails ---
+vid_on(){
+  cp ci/video/VideoNative.java android/app/src/main/java/com/salman/clinic/VideoNative.java
+  grep -q VideoNative android/app/src/main/java/com/salman/clinic/MainActivity.java || sed -i 's#registerPlugin(AppNative.class);#registerPlugin(AppNative.class);\n        registerPlugin(VideoNative.class);#' android/app/src/main/java/com/salman/clinic/MainActivity.java
+  grep -q media3-transformer android/app/build.gradle || sed -i '0,/^dependencies {/s##dependencies {\n    implementation "androidx.media3:media3-transformer:1.4.1"\n    implementation "androidx.media3:media3-effect:1.4.1"\n    implementation "androidx.media3:media3-common:1.4.1"#' android/app/build.gradle
+}
+vid_off(){
+  rm -f android/app/src/main/java/com/salman/clinic/VideoNative.java
+  sed -i '/registerPlugin(VideoNative.class);/d' android/app/src/main/java/com/salman/clinic/MainActivity.java
+  sed -i '/androidx.media3:/d' android/app/build.gradle
+}
+vid_on
 npx cap sync android
 cd android && chmod +x gradlew
 if ! ./gradlew assembleDebug --console=plain > ../gradle.log 2>&1; then
-  echo "=== gradle failed, retrying once ==="
+  echo "=== gradle failed, retrying without native video module ==="
+  cp ../gradle.log ../gradle_video_fail.log
+  grep -E "error:|FAILED|What went wrong" ../gradle_video_fail.log | head -8 | while IFS= read -r L; do echo "::warning::${L:0:300}"; done
+  (cd .. && vid_off)
   if ! ./gradlew assembleDebug --console=plain --stacktrace > ../gradle.log 2>&1; then
     grep -E "error:|error |FAILED|What went wrong|Execution failed|AAPT|Caused by" ../gradle.log | head -25 | while IFS= read -r L; do echo "::error::${L:0:300}"; done
     tail -40 ../gradle.log
