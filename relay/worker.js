@@ -82,6 +82,22 @@ export class Box {
         for (const s of this.ctx.getWebSockets()) { try { s.close(1000, "deleted"); } catch (e) {} }
         await this.st.deleteAll(); return J({ok:true});
       }
+      if (p[2] === "vid" && (req.method === "GET" || req.method === "HEAD")) {   // status video: streams the stored chunks as one file with Range support, so playback starts at once
+        const id = p[3] || ""; if (!/^[a-z0-9]{4,24}$/.test(id)) return J({error:"bad"}, 400);
+        const m0 = await this.st.get("bk:" + id + ":0"); if (m0 == null) return J({none:true}, 404);
+        let meta = {}; try { meta = JSON.parse(m0); } catch (e) {}
+        const n = +meta.n || 0; if (!(n >= 1 && n < 60)) return J({error:"bad"}, 404);
+        const sizes = [], txt = [];
+        for (let i = 1; i <= n; i++) { const t = await this.st.get("bk:" + id + ":" + i); if (t == null) return J({none:true}, 404); txt.push(t); const L = t.length, pad = t.endsWith("==") ? 2 : t.endsWith("=") ? 1 : 0; sizes.push(Math.floor(L * 3 / 4) - pad); }
+        const total = sizes.reduce((a, b) => a + b, 0), ct = meta.mt || "video/mp4";
+        let s0 = 0, e0 = total - 1, code = 200; const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("Range") || "");
+        if (rg && (rg[1] !== "" || rg[2] !== "")) { if (rg[1] === "") { s0 = Math.max(0, total - +rg[2]); } else { s0 = +rg[1]; if (rg[2] !== "") e0 = Math.min(total - 1, +rg[2]); } if (s0 > e0 || s0 >= total) return new Response(null, {status:416, headers:{...H, "Content-Range":"bytes */" + total}}); code = 206; e0 = Math.min(e0, s0 + 2097151); }
+        const out = new Uint8Array(e0 - s0 + 1); let pos = 0, w = 0;
+        for (let i = 0; i < n && w < out.length; i++) { const a1 = pos, b1 = pos + sizes[i] - 1; pos += sizes[i]; if (b1 < s0 || a1 > e0) continue; const bin = atob(txt[i]), f = Math.max(s0, a1), l = Math.min(e0, b1); for (let k = f; k <= l; k++) out[w++] = bin.charCodeAt(k - a1); }
+        const hd = {...H, "Access-Control-Expose-Headers":"Content-Range,Accept-Ranges,Content-Length", "Content-Type":ct, "Accept-Ranges":"bytes", "Content-Length":String(out.length), "Cache-Control":"no-store"};
+        if (code === 206) hd["Content-Range"] = "bytes " + s0 + "-" + e0 + "/" + total;
+        return new Response(req.method === "HEAD" ? null : out, {status:code, headers:hd});
+      }
       if (p[2] === "meta") { const m = await this.st.get("bkmeta"); return m ? J(m) : J({none:true}, 404); }
       if (p[2] === "get") { const v = await this.st.get("bk:" + p[3] + ":" + p[4]); return v == null ? J({none:true}, 404) : new Response(v, {headers:{...H,"Content-Type":"text/plain"}}); }
       return J({error:"?"}, 404);
@@ -149,12 +165,23 @@ export class Box {
       if (a1.length >= 4) return J({error:"limit", wait:Math.ceil((a1[0] + 864e5 - now) / 3600000)}, 429);      // 4 codes per 24 hours per email
       if (a2.length >= 12) return J({error:"limit", wait:Math.ceil((a2[0] + 864e5 - now) / 3600000)}, 429);
       const code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)), salt = rnd(8);
-      if (!env.AGENTMAIL_KEY) return J({error:"nokey", detail:"AGENTMAIL_KEY سیٹ نہیں (Secret کے طور پر لگائیں)"}, 500);
-      let r; try {
-        r = await fetch("https://api.agentmail.to/v0/inboxes/" + encodeURIComponent(env.AGENTMAIL_INBOX || "salmanabbasinm@agentmail.to") + "/messages/send", {method:"POST", headers:{Authorization:"Bearer " + env.AGENTMAIL_KEY, "Content-Type":"application/json"},
-          body:JSON.stringify({to:[email], subject:"Verification code: " + code, text:"Your verification code is " + code + "\nIt is valid for 10 minutes. If you did not ask for it, ignore this email.\n\nآپ کا تصدیقی کوڈ: " + code + "\nیہ 10 منٹ تک چلے گا۔ اگر آپ نے نہیں مانگا تو اس ای میل کو نظر انداز کریں۔"})});
-      } catch (e) { return J({error:"mail", detail:String(e).slice(0, 120)}, 502); }
-      if (!r.ok) return J({error:"mail", detail:(await r.text()).slice(0, 160), status:r.status}, 502);
+      if (!env.BREVO_KEY && !env.AGENTMAIL_KEY) return J({error:"nokey", detail:"BREVO_KEY یا AGENTMAIL_KEY سیٹ نہیں (Secret کے طور پر لگائیں)"}, 500);
+      const subj = "Verification code: " + code, txt = "Your verification code is " + code + "\nIt is valid for 10 minutes. If you did not ask for it, ignore this email.\n\nآپ کا تصدیقی کوڈ: " + code + "\nیہ 10 منٹ تک چلے گا۔ اگر آپ نے نہیں مانگا تو اس ای میل کو نظر انداز کریں۔";
+      let sent = false, why = "";
+      if (env.BREVO_KEY) {                                    // main sender: Brevo (free 300/day); AgentMail is the fallback
+        try {
+          const r1 = await fetch("https://api.brevo.com/v3/smtp/email", {method:"POST", headers:{"api-key":env.BREVO_KEY, "Content-Type":"application/json", accept:"application/json"},
+            body:JSON.stringify({sender:{name:"Health Clinic", email:env.MAIL_FROM || "salmanabbasinm@gmail.com"}, to:[{email}], subject:subj, textContent:txt})});
+          if (r1.ok) sent = true; else why = "brevo " + r1.status + " " + (await r1.text()).slice(0, 120);
+        } catch (e) { why = "brevo " + String(e).slice(0, 80); }
+      }
+      if (!sent && env.AGENTMAIL_KEY) {
+        try {
+          const r2 = await fetch("https://api.agentmail.to/v0/inboxes/" + encodeURIComponent(env.AGENTMAIL_INBOX || "salmanabbasinm@agentmail.to") + "/messages/send", {method:"POST", headers:{Authorization:"Bearer " + env.AGENTMAIL_KEY, "Content-Type":"application/json"}, body:JSON.stringify({to:[email], subject:subj, text:txt})});
+          if (r2.ok) sent = true; else why += " | agentmail " + r2.status + " " + (await r2.text()).slice(0, 100);
+        } catch (e) { why += " | agentmail " + String(e).slice(0, 80); }
+      }
+      if (!sent) return J({error:"mail", detail:why.slice(0, 220)}, 502);
       a1.push(now); a2.push(now); await this.st.put("rl:" + h, a1); await this.st.put("rl:" + ih, a2);
       await this.st.put("otp:" + h, {c:await sha(code + salt + h), salt, exp:now + 600000, tries:0, mode});
       return J({ok:true, left:4 - a1.length});
