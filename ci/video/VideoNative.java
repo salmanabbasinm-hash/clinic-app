@@ -42,9 +42,16 @@ public class VideoNative extends Plugin {
 
     @PluginMethod
     public void pick(PluginCall call) {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("video/*");
+        String mode = call.getString("mode", "files");
+        Intent i;
+        if ("gallery".equals(mode)) {
+            i = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
+            i.setType("video/*");
+        } else {
+            i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("video/*");
+        }
         i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         startActivityForResult(call, i, "pickDone");
     }

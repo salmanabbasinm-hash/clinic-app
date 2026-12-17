@@ -149,6 +149,7 @@ export class Box {
       if (a1.length >= 4) return J({error:"limit", wait:Math.ceil((a1[0] + 864e5 - now) / 3600000)}, 429);      // 4 codes per 24 hours per email
       if (a2.length >= 12) return J({error:"limit", wait:Math.ceil((a2[0] + 864e5 - now) / 3600000)}, 429);
       const code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)), salt = rnd(8);
+      if (!env.AGENTMAIL_KEY) return J({error:"nokey", detail:"AGENTMAIL_KEY سیٹ نہیں (Secret کے طور پر لگائیں)"}, 500);
       let r; try {
         r = await fetch("https://api.agentmail.to/v0/inboxes/" + encodeURIComponent(env.AGENTMAIL_INBOX || "salmanabbasinm@agentmail.to") + "/messages/send", {method:"POST", headers:{Authorization:"Bearer " + env.AGENTMAIL_KEY, "Content-Type":"application/json"},
           body:JSON.stringify({to:[email], subject:"Verification code: " + code, text:"Your verification code is " + code + "\nIt is valid for 10 minutes. If you did not ask for it, ignore this email.\n\nآپ کا تصدیقی کوڈ: " + code + "\nیہ 10 منٹ تک چلے گا۔ اگر آپ نے نہیں مانگا تو اس ای میل کو نظر انداز کریں۔"})});
