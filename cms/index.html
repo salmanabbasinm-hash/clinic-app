@@ -144,7 +144,10 @@ function hdraw(){var h=hist();$('hs').innerHTML='';h.forEach(function(x){var d=d
 function hadd(m,c){var h=hist().filter(function(x){return x.m!==m});h.unshift({m:m,c:c});LS.setItem('cms-hs',JSON.stringify(h.slice(0,10)));hdraw()}
 document.querySelectorAll('.ch button').forEach(function(b){b.onclick=function(){var m=+b.dataset.m;if(m>=1440&&m%1440===0){$('n').value=m/1440;$('u').value='86400000'}else if(m>=60&&m%60===0){$('n').value=m/60;$('u').value='3600000'}else{$('n').value=m;$('u').value='60000'}LS.setItem('cms-n',$('n').value);LS.setItem('cms-u',$('u').value)}});$('cat').onchange=function(){LS.setItem('cms-c',this.value);pv()};
 
-var PIN=null;
+var PIN=null,PINT=0;
+function pinSave(){try{localStorage.setItem('cms-pincache',JSON.stringify({t:Date.now(),p:PIN,g:PG3}))}catch(e){}}
+function pinLoad(){try{var c=JSON.parse(localStorage.getItem('cms-pincache')||'null');if(!c||!c.p)return false;PIN=c.p;if(c.g)PG3=c.g;PINT=c.t||0;return true}catch(e){return false}}
+
 function b64d(t){var b=atob(t),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 var BKK={};async function bkKeys(pw){if(BKK[pw])return BKK[pw];var te=new TextEncoder(),m=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']),bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('clinic-backup-v1'),iterations:150000},m,512));
  var box=Array.prototype.map.call(bits.subarray(0,32),function(x){return ('0'+x.toString(16)).slice(-2)}).join('');return BKK[pw]={box:box,key:await crypto.subtle.importKey('raw',bits.slice(32),'AES-GCM',false,['decrypt'])}}
@@ -158,16 +161,17 @@ async function seedLoad(){var A=null,DR={};try{var r=await fetch('https://salman
  A=A.filter(function(x){return !DR[x.i]});return A.map(function(x){return {sid:x.i,sys:x.y,cat:x.c,cmz:x.z||'',name:x.n,ing:(x.g||[]).map(function(g){return {n:g[0],w:g[1],u:g[2]||''}}),usage:x.u||'',prep:x.p||''}})}
 async function pinb(){var st=$('pin');st.textContent='…';try{var a=await bkKeys('id|PHARMA-INBOX-V1'),pk='PHARMA-INBOX-V1|shc-pharma-inbox-2026',mr=await fetch(RELAY+'/bk/'+a.box+'/meta',{cache:'no-store'});
   if(mr.status===404){PIN={};PG3=[[],[],[],[]];st.textContent='(ابھی کوئی نہیں)';return}if(!mr.ok)throw new Error('رابطہ نہیں ہوا ('+mr.status+')');
-  var meta=await mr.json(),str='';for(var i=0;i<meta.total;i++){var r=await fetch(RELAY+'/bk/'+a.box+'/get/'+meta.id+'/'+i,{cache:'no-store'});if(!r.ok)throw new Error('حصہ نہیں ملا');str+=await r.text()}
+  var meta=await mr.json(),str='',PP=[];for(var i=0;i<meta.total;i++)PP.push(fetch(RELAY+'/bk/'+a.box+'/get/'+meta.id+'/'+i,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('حصہ نہیں ملا');return r.text()}));str=(await Promise.all(PP)).join('');
   var R=await bkDec(str,pk);PIN=(R&&R.recs)||{};var my='',mid=($('mid').value||'').trim();LS.setItem('cms-mid',mid);if(mid)my=(await bkKeys('id|'+mid)).box.slice(0,14);
   var SD=[],sm='';try{SD=await seedLoad()}catch(e){sm=' · ایپ کی فہرست نہیں ملی'}
   var sk={},sk2={},ik=function(l){return (l||[]).map(function(g){return nz(g.n||g)}).sort().join(',')};SD.forEach(function(x){sk[nz(x.name)]=1;(sk2[nz(x.name)]=sk2[nz(x.name)]||{})[ik(x.ing)]=1});var sdn={},slk=function(r){return /^g?(sd|sa|ds|hs)\d+$/.test(r.sid||'')||(sk2[nz(r.name)]&&sk2[nz(r.name)][ik(r.ing)])},ukey=function(r){return [nz(r.name),nz(r.cat),nz(r.cmz),ik(r.ing),nz(r.usage)].join('|')};
   PG3=[[],[],[],[]];Object.keys(PIN).sort(function(x,y){return PIN[y].ut-PIN[x].ut}).forEach(function(k){var r=PIN[k];r._k=k;if(r.k==='s'||r.k==='vx'||r.k==='ts'||r.k==='df')return;var uk=ukey(r);if(my&&r.ck===my){if(slk(r)||sdn[uk])return;sdn[uk]=1;PG3[0].push(r)}else if(sk[nz(r.name)]||(r.sid&&/^g?(sd|sa)\d+$/.test(r.sid)))return;else{if(sdn[uk])return;sdn[uk]=1;PG3[1].push(r)}});
   var cr={};Object.keys(PIN).sort(function(x,y){return PIN[x].ut-PIN[y].ut}).forEach(function(k){var r=PIN[k];if(r.k==='s'&&r.sid&&!r.d&&(!my||r.ck===my))cr[r.sid]=Object.assign({_k:k},r)});
   var AL=SD.map(function(x){return cr[x.sid]||x});Object.keys(cr).forEach(function(q){if(!SD.some(function(x){return x.sid===q}))AL.push(cr[q])});PG3[3]=AL.concat(PG3[0].filter(function(r){return !(r.sid&&cr[r.sid])}));
+  pinSave();
   pApply();st.textContent='(میری '+PG3[0].length+' · دوسروں کی '+PG3[1].length+' · ایپ کی تمام '+PG3[3].length+sm+')';
   }
- catch(e){st.textContent='⚠ '+(e&&e.message||e)}}
+ catch(e){if(pinLoad()){try{pApply()}catch(x){}st.textContent='(بغیر انٹرنٹ — آخری محفوظ ڈیٹا، '+new Date(PINT).toLocaleString('ur-PK')+')'}else st.textContent='⚠ '+(e&&e.message||e)}}
 $('fp').onclick=function(){$('run').click()};$('fs').onclick=function(){$('stop').click()};$('fe').onclick=readers;
 function mtoast(t){var e=$('mtt');if(!e){e=document.createElement('div');e.id='mtt';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none'},2600)}
 function tapfx(el){el.classList.add('tp');setTimeout(function(){el.classList.remove('tp')},260)}
@@ -196,7 +200,8 @@ function xdl(R,fn){if(!R.length)return alert('ابھی کوئی اندراج ن�
  if(NA&&NA.saveFile){var rd=new FileReader();rd.onload=function(){NA.saveFile({name:fn+'.zip',mime:'application/zip',data:String(rd.result).split(',')[1]}).then(function(){mtoast('✓ ڈاؤنلوڈ فولڈر میں محفوظ: '+fn+'.zip ('+R.length+')')}).catch(function(e){mtoast('❌ محفوظ نہیں ہوا: '+(e&&e.message||e))})};rd.readAsDataURL(new Blob([z],{type:'application/zip'}));return}
  if(NA){mtoast('⚠ پہلے CMS ایپ نئی ورژن میں اپڈیٹ کریں');return}
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z],{type:'application/zip'}));a.download=fn+'.zip';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},800);mtoast('✓ ڈاؤنلوڈ شروع: '+fn+'.zip ('+R.length+')')}
-async function xwin(t){mtoast('⏳ تازہ ہو رہا ہے…');try{await pinb()}catch(e){}var R=xrows(t),L=XLT[t],o=document.createElement('div');o.className='mdl';var b=document.createElement('div');b.className='mb pw';
+var XLAST=0;
+async function xwin(t){if(!PIN)pinLoad();if(PIN&&(!XLAST||Date.now()-XLAST>90000)){XLAST=Date.now();pinb().then(function(){if(document.getElementById('xcl')){var o=document.getElementById('xcl').closest('.mdl');if(o){o.remove();xwin(t)}}}).catch(function(){})}else if(!PIN){mtoast('⏳ تازہ ہو رہا ہے…');try{await pinb();XLAST=Date.now()}catch(e){}}var R=xrows(t),L=XLT[t],o=document.createElement('div');o.className='mdl';var b=document.createElement('div');b.className='mb pw';
  var h='<div class="ph"><b>'+L[0]+' ('+R.length+')</b><button class="mx" id="xcl">✕</button></div><div style="overflow:auto;flex:1"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th>نام</th>'+(t==='df'?'<th>مزاج</th><th>متن</th>':'')+'<th>کلینک</th></tr>';
  R.forEach(function(r){h+='<tr><td style="border:1px solid #888;padding:4px">'+esc2(r.name)+'</td>'+(t==='df'?'<td style="border:1px solid #888;padding:4px">'+esc2(r.mz)+'</td><td style="border:1px solid #888;padding:4px">'+esc2(r.text)+'</td>':'')+'<td style="border:1px solid #888;padding:4px">'+esc2(r.cn.join('، '))+'</td></tr>'});
  h+='</table></div><button class="a" id="xdl">⬇ ZIP ڈاؤنلوڈ</button>';b.innerHTML=h;o.appendChild(b);document.body.appendChild(o);b.querySelector('#xcl').onclick=function(){o.remove()};b.querySelector('#xdl').onclick=function(){xdl(R,L[1])}}
@@ -273,7 +278,7 @@ async function clinFetch(){var er=[],H={apikey:SBK,Authorization:'Bearer '+SBK,'
  throw new Error(er.join(' | '))}
 async function adminCall(act,cid){var bx=(await bkKeys('id|'+cid)).box,path=act==='unreg'?'acct':bx,ts=Date.now();if(!KEY)KEY=await crypto.subtle.importKey('jwk',PRI,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
  var sg=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},KEY,new TextEncoder().encode([act,path,act==='unreg'?cid:'',ts].join('|')));var r=await fetch(RELAY+'/admin/'+path+'/'+act,{method:'POST',body:JSON.stringify({act:act,cid:act==='unreg'?cid:'',ts:ts,sig:b64u(sg)})});if(!r.ok)throw new Error('رابطہ/اجازت نہیں ('+r.status+')');return r.json()}
-var CIDR=null;async function cidAll(){var a=await bkKeys('id|CLINIC-ID-INBOX-V1'),pk='CLINIC-ID-INBOX-V1|shc-clinic-id-2026',mr=await fetch(RELAY+'/bk/'+a.box+'/meta',{cache:'no-store'});if(mr.status===404)return {};if(!mr.ok)throw new Error('رابطہ نہیں ہوا ('+mr.status+')');var meta=await mr.json(),str='';for(var i=0;i<meta.total;i++){var r=await fetch(RELAY+'/bk/'+a.box+'/get/'+meta.id+'/'+i,{cache:'no-store'});if(!r.ok)throw new Error('حصہ نہیں ملا');str+=await r.text()}var R=await bkDec(str,pk);return (R&&R.recs)||{}}
+var CIDR=null;async function cidAll(){var a=await bkKeys('id|CLINIC-ID-INBOX-V1'),pk='CLINIC-ID-INBOX-V1|shc-clinic-id-2026',mr=await fetch(RELAY+'/bk/'+a.box+'/meta',{cache:'no-store'});if(mr.status===404)return {};if(!mr.ok)throw new Error('رابطہ نہیں ہوا ('+mr.status+')');var meta=await mr.json(),str='',PP=[];for(var i=0;i<meta.total;i++)PP.push(fetch(RELAY+'/bk/'+a.box+'/get/'+meta.id+'/'+i,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('حصہ نہیں ملا');return r.text()}));str=(await Promise.all(PP)).join('');var R=await bkDec(str,pk);return (R&&R.recs)||{}}
 async function cidShow(row,n){var old=row.querySelector('.cidv');if(old){old.remove();return}var v=document.createElement('div');v.className='cidv';v.style.cssText='margin-top:6px;padding:6px 8px;border-radius:8px;background:#0001;direction:ltr;text-align:left;font-size:14px;line-height:1.9;user-select:text';v.textContent='…';row.appendChild(v);v.onclick=function(e){e.stopPropagation()};
  try{var R=await cidAll(),L=Object.keys(R).map(function(k){return R[k]}).filter(function(x){return String(x.cn||'').replace(/\s+/g,' ').trim()===n}).sort(function(a,b){return b.ts-a.ts});v.textContent='';
   if(!L.length){v.style.direction='rtl';v.style.textAlign='right';v.textContent='اس کلینک کا ID ابھی نہیں آیا (ایپ نئے ورژن پر اپڈیٹ ہو کر کھلے تو آ جائے گا)';return}
