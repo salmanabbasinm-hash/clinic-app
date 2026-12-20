@@ -430,6 +430,7 @@ class State:
                                               name TEXT, kind TEXT, created TEXT, status TEXT DEFAULT 'pending');
         CREATE TABLE IF NOT EXISTS sms_done(uid TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS vmts(pid INTEGER, vid INTEGER, ts INTEGER, PRIMARY KEY(pid, vid));
+        CREATE TABLE IF NOT EXISTS vlh(pid INTEGER, vid INTEGER, h TEXT, PRIMARY KEY(pid, vid));
         CREATE TABLE IF NOT EXISTS vtests(pid INTEGER, vid INTEGER, tests TEXT, PRIMARY KEY(pid, vid));
         CREATE TABLE IF NOT EXISTS pdel(pid INTEGER PRIMARY KEY, name TEXT, nv INTEGER, by TEXT, ts INTEGER);
         CREATE TABLE IF NOT EXISTS kvx(k TEXT PRIMARY KEY, v TEXT, ts INTEGER, del INTEGER DEFAULT 0);
@@ -486,6 +487,14 @@ class State:
 
     def set_mts(self, pid, vid, ts):
         self.c.execute("INSERT OR REPLACE INTO vmts VALUES (?,?,?)", (pid, vid, int(ts or 0)))
+        self.c.commit()
+
+    def get_lh(self, pid, vid):
+        r = self.c.execute("SELECT h FROM vlh WHERE pid=? AND vid=?", (pid, vid)).fetchone()
+        return r[0] if r else None
+
+    def set_lh(self, pid, vid, h):
+        self.c.execute("INSERT OR REPLACE INTO vlh VALUES (?,?,?)", (pid, vid, h))
         self.c.commit()
 
     def set_tests(self, pid, vid, tests):
@@ -691,6 +700,14 @@ class App:
         except Exception as e:
             return {"uid": uid, "kind": "patient", "status": "error", "msg": str(e)}
 
+    def _vh(self, pid, vid):
+        try:
+            h = rhash(self.b.get_visit(pid, vid), VIS_KEYS)
+            self.s.set_lh(pid, vid, h)
+            return h
+        except Exception:
+            return None
+
     def apply_visit(self, ch):
         uid = ch.get("uid")
         try:
@@ -708,7 +725,7 @@ class App:
                            and (ex.get("symptoms") or "") == (ch.get("symptoms") or "") and (ex.get("rx") or "") == (ch.get("rx") or ""):
                             self.s.set_map(uid, "visit", pid, ex["vid"])
                             print("  = visit already on PC %s/%s (no duplicate made)" % (pid, ex["vid"]))
-                            return {"uid": uid, "kind": "visit", "pid": pid, "vid": ex["vid"], "status": "ok"}
+                            return {"uid": uid, "kind": "visit", "pid": pid, "vid": ex["vid"], "status": "ok", "base": self._vh(pid, ex["vid"])}
                 except Exception as e:
                     print("  (visit dup check: %s)" % e)
                 d = dict(ch)
@@ -717,12 +734,12 @@ class App:
                 self.s.set_tests(pid, vid, ch.get("tests") or "")
                 self.s.set_map(uid, "visit", pid, vid)
                 print("  + new visit %s/%s" % (pid, vid))
-                return {"uid": uid, "kind": "visit", "pid": pid, "vid": vid, "status": "ok"}
+                return {"uid": uid, "kind": "visit", "pid": pid, "vid": vid, "status": "ok", "base": self._vh(pid, vid)}
             cur = self.b.get_visit(pid, vid)
             if cur is None:
                 return {"uid": uid, "kind": "visit", "pid": pid, "vid": vid, "status": "ok", "skipped": True}
             mts = int(ch.get("mts") or 0)
-            if rhash(cur, VIS_KEYS) != ch.get("base"):
+            if rhash(cur, VIS_KEYS) != ch.get("base") and rhash(cur, VIS_KEYS) != self.s.get_lh(pid, vid):
                 same = all(cur.get(k) == ch.get(k) for k, _ in VIS_MAP)
                 if not same and mts > self.s.get_mts(pid, vid) and (str(cur.get("fees") or "") != str(ch.get("fees") or "") or str(cur.get("paid") or "") != str(ch.get("paid") or "")):
                     try:  # رقم کے معاملے میں سب سے آخر میں درج ہونے والی رقم جیتتی ہے
@@ -741,7 +758,7 @@ class App:
             d["note"] = note_with_tests(ch.get("note"), ch.get("tests"), cur.get("native_tests"))
             self.b.update_visit(pid, vid, d)
             self.s.set_tests(pid, vid, ch.get("tests") or "")
-            return {"uid": uid, "kind": "visit", "pid": pid, "vid": vid, "status": "ok"}
+            return {"uid": uid, "kind": "visit", "pid": pid, "vid": vid, "status": "ok", "base": self._vh(pid, vid)}
         except Exception as e:
             return {"uid": uid, "kind": "visit", "status": "error", "msg": str(e)}
 
