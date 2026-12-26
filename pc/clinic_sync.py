@@ -1164,6 +1164,41 @@ def kill_old_windows():
         pass
 
 
+def slog(msg):
+    """Tiny start-up log (HealthClinic-start.log next to the program) so launch problems can be diagnosed afterwards."""
+    try:
+        lp = os.path.join(HERE, "HealthClinic-start.log")
+        if os.path.exists(lp) and os.path.getsize(lp) > 60000:
+            os.remove(lp)
+        with open(lp, "a", encoding="utf-8") as f:
+            f.write("%s pid=%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), os.getpid(), msg))
+    except Exception:
+        pass
+
+
+def app_window_alive():
+    """True if a window of OUR app profile (Edge/Chrome with our --user-data-dir) is already open."""
+    if os.name != "nt":
+        return False
+    try:
+        prof = os.path.join(HERE, "window").replace("'", "''")
+        ps = ("(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -like '*--user-data-dir=" + prof + "*' } | Measure-Object).Count")
+        r = subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps],
+                           creationflags=0x08000000, capture_output=True, stdin=subprocess.DEVNULL, timeout=20)
+        return int((r.stdout or b"0").decode().strip() or 0) > 0
+    except Exception:
+        return False
+
+
+def open_window_once(url, why):
+    """Second launch: if the program window already exists leave it alone (no kill, no second window); else open one."""
+    alive = app_window_alive()
+    slog("second launch (%s): window_alive=%s" % (why, alive))
+    if alive:
+        return
+    open_app_window(url)
+
+
 def self_update(url):
     """Download the new installer ourselves (no browser warning), run it and quit; the installer replaces the installed copy and starts it again."""
     import urllib.request
@@ -1502,6 +1537,7 @@ def open_app_window(url):
                                       "--disable-translate", "--lang=en-US", "--force-ui-direction=ltr"])
 
                 APPWIN["pid"] = p.pid
+                slog("app window started (%s) pid=%s" % (os.path.basename(exe), p.pid))
 
                 def _watch(p=p, t0=t0):
                     try:
@@ -1515,6 +1551,7 @@ def open_app_window(url):
             except Exception:
                 pass
     try:
+        slog("fallback: no Edge/Chrome window could be started, opening default browser")
         import webbrowser
         webbrowser.open(url)
     except Exception:
@@ -1891,6 +1928,7 @@ def main():
     PORT = a.port
     if FROZEN:
         a.app = True
+    slog("start argv=%s" % (" ".join(sys.argv[1:]),))
     if os.name == "nt":    # only ONE program instance (two launches during an update would open two windows)
         try:
             import ctypes
@@ -1902,7 +1940,7 @@ def main():
                     import urllib.request
                     j0 = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/api/ping" % a.port, timeout=2).read().decode())
                     if j0.get("name") == "Clinic Sync":
-                        open_app_window("http://127.0.0.1:%d/?t=%s" % (a.port, cfg["token"]))
+                        open_window_once("http://127.0.0.1:%d/?t=%s" % (a.port, cfg["token"]), "mutex")
                         return
                 except Exception:
                     pass
@@ -1915,7 +1953,7 @@ def main():
         import urllib.request
         j = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/api/ping" % a.port, timeout=2).read().decode())
         if j.get("name") == "Clinic Sync":
-            open_app_window("http://127.0.0.1:%d/?t=%s" % (a.port, cfg["token"]))
+            open_window_once("http://127.0.0.1:%d/?t=%s" % (a.port, cfg["token"]), "ping")
             return
     except Exception:
         pass

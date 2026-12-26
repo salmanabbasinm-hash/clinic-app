@@ -1,5 +1,15 @@
 #!/bin/bash
-VER=$(python3 -c "import json;print(json.load(open('version.json'))['v'])" 2>/dev/null || python -c "import json;print(json.load(open('version.json'))['v'])")
+# python: Windows runners may have a broken python3 stub, so test each candidate really runs
+PY=""
+for c in python3 python py; do if "$c" -c "print(1)" >/dev/null 2>&1; then PY=$c; break; fi; done
+echo "python used: ${PY:-none}"
+VER=""
+[ -n "$PY" ] && VER=$("$PY" -c "import json;print(json.load(open('version.json'))['v'])" 2>/dev/null | tr -d '\r')
+[ -z "$VER" ] && VER=$(grep -o '"v"[^,}]*' version.json 2>/dev/null | head -1 | grep -o '[0-9][0-9.]*' | head -1)
+[ -z "$VER" ] && VER=$(grep -o 'APP_VER="[0-9.]*"' index.html 2>/dev/null | head -1 | grep -o '[0-9][0-9.]*')
+[ -z "$VER" ] && VER=$(grep -o 'APP_VER="[0-9.]*"' pc/app.html 2>/dev/null | head -1 | grep -o '[0-9][0-9.]*')
+echo "VER=$VER"
+if [ -z "$VER" ]; then echo "ERROR: version not found"; exit 1; fi
 export VER
 if [ -z "$UPDATE_TOKEN" ]; then echo 'no UPDATE_TOKEN - skipped'; exit 0; fi
 gh release view latest -R $UPD_REPO >/dev/null 2>&1 || gh release create latest -R $UPD_REPO -t "Latest" -n "Clinic app"
@@ -31,11 +41,11 @@ ASSETS=$(gh release view latest -R $UPD_REPO --json assets -q ".assets[].name" 2
 EXE=ClinicSync.exe; echo "$ASSETS" | grep -qx HealthClinic.exe && EXE=HealthClinic.exe
 git clone -q https://x-access-token:$UPDATE_TOKEN@github.com/$UPD_REPO.git upd && cd upd
 B=https://github.com/$UPD_REPO/releases/latest/download
-NOTES=$(python3 -c "import json;print(json.dumps(json.load(open('../version.json')).get('notes','')))" 2>/dev/null || echo '""')
 PLAT=exev; case "$NAME" in *.apk) PLAT=apkv;; esac
 PCLINK=$B/$EXE; [ "$SETUP_OK" = "1" ] && PCLINK=$B/HealthClinic-Setup.exe
 export PLAT B EXE VER DLADD
-python3 - <<'PY'
+if [ -z "$PY" ]; then echo 'ERROR: no working python - version.json not written'; exit 1; fi
+"$PY" - <<'PY'
 import json,os
 try: d=json.load(open('version.json'))
 except Exception: d={}
