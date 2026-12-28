@@ -9,7 +9,7 @@ on:
     inputs:
       ver:
         description: 'Play version name'
-        default: '3.0.152'
+        default: '3.0.170'
 permissions:
   contents: read
 jobs:
@@ -33,7 +33,7 @@ jobs:
       - name: Build Play AAB
         shell: bash
         env:
-          PVER: ${{ inputs.ver || '3.0.152' }}
+          PVER: ${{ inputs.ver || '3.0.170' }}
         run: |
           set -e
           VN="$PVER"
