@@ -1,0 +1,11 @@
+<!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ہیلتھ کلینک</title>
+<style>body{font-family:sans-serif;background:#fbf5e8;color:#3b2a14;text-align:center;padding:40px 20px;line-height:2}a.b{display:inline-block;background:#6b4a2b;color:#fff;padding:12px 28px;border-radius:12px;text-decoration:none;font-size:18px;margin-top:14px}.h{display:none}</style></head>
+<body><div id="msg"><h2>ایپ نئے پتے پر منتقل ہو گئی ہے</h2><p>آپ کا ڈیٹا محفوظ ہے۔ نئی ایپ خود کھل جائے گی؛ ڈیٹا خود آ جائے گا۔</p></div>
+<a class="b" id="go" href="https://salman-clinic-app.healthface6.workers.dev/">نئی ایپ کھولیں</a>
+<script>
+var seen=false;try{seen=!!localStorage.getItem('shc-moved');localStorage.setItem('shc-moved','1')}catch(e){}
+try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.update()})})}catch(e){}
+var u=document.getElementById('go').href;
+if(seen){document.getElementById('msg').className='h';document.getElementById('go').className='b h';location.replace(u);setTimeout(function(){document.getElementById('msg').className='';document.getElementById('go').className='b'},6000)}
+else setTimeout(function(){location.replace(u)},2500);
+</script></body></html>
